@@ -278,16 +278,18 @@ namespace StrikeZone.Tests
             Assert.That(frame.Valid,Is.False);
         }
 
-        [Test]
-        public void LoopbackDiscoveryVersionCapacityReadinessAndDisconnect()
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void LoopbackDiscoveryVersionCapacityReadinessAndDisconnect(bool detailedMap, bool distribution)
         {
             int port;
             using (var socket = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)))
                 port = ((IPEndPoint)socket.Client.LocalEndPoint).Port;
-            using var host = new LanSession();
-            using var client = new LanSession();
-            using var third = new LanSession();
-            using var detailed = new LanSession(true);
+            using var host = new LanSession(detailedMap, distribution);
+            using var client = new LanSession(detailedMap, distribution);
+            using var third = new LanSession(detailedMap, distribution);
+            using var otherProfile = new LanSession(!detailedMap);
             using var incompatible = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
             var frame = new DuelFrame { host = "Lince uno", rules = new MatchRules { capacity = 2 } };
             float now = Time.unscaledTime;
@@ -302,12 +304,15 @@ namespace StrikeZone.Tests
                     host.Update(now, frame, default);
                     client.Update(now, null, new CombatInput { ready = true });
                     third.Update(now, null, default);
-                    detailed.Update(now, null, default);
+                    otherProfile.Update(now, null, default);
                     Thread.Sleep(2);
                 }
             }
             Pump(18);
             Assert.That(client.Rooms.Count, Is.GreaterThan(0));
+            otherProfile.Search();
+            Pump(18);
+            Assert.That(otherProfile.Rooms, Is.Empty);
             string token = Guid.NewGuid().ToString("N");
             var oldJoin = Encoding.UTF8.GetBytes("{\"magic\":\"SZLA\",\"version\":18,\"kind\":\"join\",\"token\":\"" + token +
                 "\",\"name\":\"Lince viejo\"}");
@@ -316,10 +321,10 @@ namespace StrikeZone.Tests
             Assert.That(incompatible.Available, Is.GreaterThan(0));
             var responseFrom = new IPEndPoint(IPAddress.Any, 0);
             Assert.That(Encoding.UTF8.GetString(incompatible.Receive(ref responseFrom)), Does.Contain("incompatible"));
-            Assert.That(detailed.StartClient("127.0.0.1", port, "Fábrica interna"), Is.True);
+            Assert.That(otherProfile.StartClient("127.0.0.1", port, "Otro perfil"), Is.True);
             Pump(13);
-            Assert.That(detailed.Connected, Is.False);
-            Assert.That(detailed.Error, Does.Contain("incompatible"));
+            Assert.That(otherProfile.Connected, Is.False);
+            Assert.That(otherProfile.Error, Does.Contain("incompatible"));
             Assert.That(client.StartClient("localhost", port, "Lince dos"), Is.True);
             Pump(40);
             Assert.That(host.Guest, Is.EqualTo("Lince dos"));

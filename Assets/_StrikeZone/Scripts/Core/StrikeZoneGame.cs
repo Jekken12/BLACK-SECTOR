@@ -24,7 +24,7 @@ namespace StrikeZone
         public GameOptions Options { get; private set; }
         public IMatchTransport Lan { get; private set; }
         public bool OnlineSelected { get; private set; }
-        public string Region { get; set; } = "";
+        public string Region { get; set; } = "sa";
         public bool CreatingExhibition { get; private set; }
         public bool Spectating => Lan.Host && authoritative?.rules.exhibition == true;
         public bool CanStart => Lan.Host && Lan.Connected && Frame?.phase == MatchPhase.Lobby && Frame.AllReady;

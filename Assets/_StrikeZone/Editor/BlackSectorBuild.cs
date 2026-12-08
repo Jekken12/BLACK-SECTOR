@@ -6,9 +6,11 @@ using System.Linq;
 using Fusion;
 using Fusion.Photon.Realtime;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 namespace StrikeZone.Editor
@@ -17,7 +19,7 @@ namespace StrikeZone.Editor
     {
         public const string Wallpaper = "Assets/_StrikeZone/Art/UI/MenuBackground.png";
         public const string BrandFont = "Assets/Fonts/FontData/Barlow-Bold.ttf";
-        const string StagingRoot = "Assets/_StrikeZone/BlackSectorBuildStaging";
+        internal const string StagingRoot = "Assets/_StrikeZone/BlackSectorBuildStaging";
         const string DistributionArt = "Assets/ExternalAssets/BlackSector/OperatorVisual.asset";
         const string DistributionWallpaper = "Assets/ExternalAssets/BlackSector/MenuBackground.png";
         const string Rights = "Docs/ReleaseAssetApprovals.md";
@@ -211,6 +213,28 @@ namespace StrikeZone.Editor
                 }
                 if (changed) serialized.ApplyModifiedPropertiesWithoutUndo();
             }
+        }
+    }
+
+    sealed class BlackSectorBuildGuard : BuildPlayerProcessor
+    {
+        public override void PrepareForBuild(BuildPlayerContext context)
+        {
+            var options = context.BuildPlayerOptions;
+            if (options.target != BuildTarget.StandaloneWindows64 ||
+                (options.options & BuildOptions.IncludeTestAssemblies) != 0) return;
+
+            const string boot = "Assets/_StrikeZone/Scenes/" + StrikeZoneGame.BootScene + ".unity";
+            bool includesBoot = options.scenes is { Length: > 0 }
+                ? options.scenes.Contains(boot)
+                : SceneManager.GetActiveScene().path == boot;
+            if (!includesBoot) return;
+
+            var visual = AssetDatabase.LoadAssetAtPath<OperatorVisual>(
+                BlackSectorBuild.StagingRoot + "/Resources/BlackSector/OperatorVisual.asset");
+            if (!DetailedArena.Usable(visual))
+                throw new BuildFailedException("Falta el recurso que define el perfil de red de BLACK SECTOR. " +
+                    "Usa Tools > Strike Zone > Build Development Windows o el flujo autorizado Build Distribution Windows.");
         }
     }
 }
