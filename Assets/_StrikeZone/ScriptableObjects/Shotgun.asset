@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ed14c646f1815d449161aa6c770129d, type: 3}
+  m_Name: Shotgun
+  m_EditorClassIdentifier: 
+  title: Escopeta
+  description: "Dispersi\xF3n corta"
+  color: {r: 0.43, g: 0.28, b: 0.16, a: 1}
+  capacity: 8
+  initialReserve: 24
+  maxReserve: 48
+  damage: 12
+  pellets: 8
+  cadence: 0.76
+  range: 27
+  reload: 2.05
+  spread: 5.2
+  recoil: 2.7
+  automatic: 0
+  icon: {fileID: 21300000, guid: 964fe2da1b6c9474db7d449f3ff40f7d, type: 3}
+  fireSound: {fileID: 0}
+  reloadSound: {fileID: 0}

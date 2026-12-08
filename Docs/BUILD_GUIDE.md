@@ -1,0 +1,22 @@
+# Compilación para Windows
+
+## Juego
+
+Usa Unity 6000.6.4f1 desde Unity Hub en la sesión autorizada. El módulo Windows Build Support está instalado en este equipo.
+
+1. Abre este proyecto y espera a que Unity importe los recursos.
+2. Ejecuta **Tools ? Strike Zone ? Setup Project**. Registra Boot, Industrial Sector y TrainingGround, comprueba el arte y audio originales y conserva el App ID. Las escenas de ejemplo quedan deshabilitadas.
+3. Ejecuta **Validate Project**, **Validate Photon** y **Run Tests**.
+4. Usa **Build Development Windows** para pruebas internas. Genera Windows x64 con IL2CPP en `Builds/Development/BlackSector-v1.2.0/BlackSector.exe`.
+5. Usa **Build Distribution Windows** cuando se complete la autorización de assets. Ruta esperada `Builds/Windows/BlackSector/BlackSector.exe`. Entrega la carpeta completa con UnityPlayer.dll, BlackSector_Data y los demás archivos.
+6. Antes de compartir, prueba la compilación en otro PC y revisa el inventario de dependencias que se guarda en Logs.
+
+La v1.2.0 requiere una sesión autorizada de Unity Hub. El intento por lotes de esta fase se detuvo en LicenseClient-Lenovo. El inventario del jugador comprueba los dos PNG del selector y los clips asignados al catálogo de tres armas. Verifica los derechos antes de una exposición pública o distribución. [Validación v1.2.0](STABLE_EXHIBITION_V120.md)
+
+## Servidor
+
+```powershell
+dotnet publish Server/BlackSector.Server/BlackSector.Server.csproj -c Release -r win-x64 --self-contained false -o Builds/Exhibition/Server
+```
+
+El servidor publicado requiere ASP.NET Core Runtime 10 x64. Se verificó que la caché local carece de runtimes para publicar autocontenido. Con los paquetes oficiales disponibles, repite con `--self-contained true`. No copies certificados privados, bases de datos, respaldos ni configuraciones locales a los ZIP. BlackSector_Server.zip contiene los binarios de la publicación y guías de preparación. El paquete de juego y el combinado quedan pendientes. Cuando el build de distribución autorizado produzca `Builds/Exhibition/BlackSector_Game.zip`, ejecuta `python Tools/Exhibition/package.py --combine` para preparar el ZIP de exposición.

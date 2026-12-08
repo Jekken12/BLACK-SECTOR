@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8dc4532129f44eb9ad424c26dbc4f3e4, type: 3}
+  m_Name: CardArt
+  m_EditorClassIdentifier: 
+  images:
+  - texture: {fileID: 2800000, guid: bf771983dccce064780a19d291440f2d, type: 3}
+    uv: {serializedVersion: 2, x: 0, y: 0.069306931, width: 1, height: 0.87623762}
+  - texture: {fileID: 2800000, guid: 02063d1159a716444bc88923cb7236d0, type: 3}
+    uv: {serializedVersion: 2, x: 0.016470588, y: 0.108, width: 0.96705882, height: 0.708}

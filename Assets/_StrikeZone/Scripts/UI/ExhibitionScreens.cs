@@ -1,0 +1,156 @@
+using System;
+using System.IO;
+using UnityEngine;
+
+namespace StrikeZone
+{
+    public sealed partial class StrikeZoneInterface
+    {
+        ExhibitionStatus adminStatus;
+        ExhibitionUsers adminUsers;
+        Vector2 userScroll;
+        string guestAlias = "";
+
+        void OnSignedIn(string error)
+        {
+            if (error != null) { game.Message = error; return; }
+            if (remember && !game.Access.Guest) PlayerPrefs.SetString("sz.username",user.Trim());
+            else PlayerPrefs.DeleteKey("sz.username");
+            PlayerPrefs.Save();
+            adminStatus = null;
+            adminUsers = null;
+            game.Navigate(GamePage.Menu);
+        }
+
+        void DrawAccessMode()
+        {
+            bool central = game.Access.Central;
+            Row(() =>
+            {
+                if (Button("Exposición",central,!game.Access.Busy)) game.Access.Configure(true,game.Access.Server);
+                if (Button("Independiente",!central,!game.Access.Busy)) game.Access.Configure(false,game.Access.Server);
+            });
+            if (!central) return;
+            var address = Field("Servidor de cuentas · IPv4 HTTPS",game.Access.Server,100);
+            if (!game.Access.Busy && address != game.Access.Server) game.Access.Configure(true,address);
+        }
+
+        void DrawGuest()
+        {
+            Header("Jugar como invitado",game.Access.Central ? "Sesión temporal del servidor de exposición" : "Sesión temporal independiente");
+            guestAlias = Field("Alias",guestAlias,24);
+            if (Button("Entrar",true,!game.Access.Busy)) game.Access.EnterGuest(guestAlias,OnSignedIn);
+            if (Button("Volver",false,!game.Access.Busy)) game.Navigate(GamePage.Login);
+        }
+
+        void OpenAdministration()
+        {
+            game.Access.AdminStatus((status,error) =>
+            {
+                if (error != null || status == null) { game.Message = error ?? "Respuesta administrativa inválida."; return; }
+                adminStatus = status;
+                game.Navigate(GamePage.Admin);
+            });
+        }
+
+        void DrawAdministration()
+        {
+            Header("Centro de administración","Estado de la exposición");
+            if (!game.Access.IsAdmin)
+            {
+                Detail("La sesión administrativa expiró.");
+                if (Button("Volver"))
+                {
+                    if (game.Spectating) game.Leave(false);
+                    else game.Navigate(GamePage.Menu);
+                }
+                return;
+            }
+            if (adminStatus != null)
+            {
+                Detail($"{adminStatus.servidor}    /    SQLite {adminStatus.sqlite}");
+                Detail($"Cuentas {adminStatus.registrados}    ·    Sesiones {adminStatus.activos}    ·    Invitados {adminStatus.invitados}");
+            }
+            var match = game.Frame;
+            if (match != null)
+                Detail($"{MapCatalog.For(match.rules.mapId).Name}    /    {match.ConnectedCount}/{match.rules.capacity}    /    {Clock(match.remaining)}");
+            Row(() =>
+            {
+                if (Button("Actualizar",false,!game.Access.Busy)) OpenAdministration();
+                if (Button("Consultar usuarios",false,!game.Access.Busy))
+                    game.Access.AdminUsers((list,error) => { adminUsers = list; game.Message = error; });
+            });
+            if (adminUsers?.usuarios != null)
+            {
+                userScroll = GUILayout.BeginScrollView(userScroll,GUILayout.Height(137));
+                foreach (var account in adminUsers.usuarios)
+                    if (account != null) Detail($"{account.usuario}  ·  {account.alias}  ·  {account.rol}  ·  {LocalDate(account.ultimoAcceso)}");
+                GUILayout.EndScrollView();
+            }
+            if (match == null)
+            {
+                Row(() =>
+                {
+                    if (Button("Exhibición LAN",true,!game.Access.Busy)) BeginExhibition(false);
+                    if (Button("Exhibición online",false,!game.Access.Busy)) BeginExhibition(true);
+                });
+            }
+            else if (game.Spectating)
+            {
+                Row(() =>
+                {
+                    if (Button(match.phase == MatchPhase.Lobby ? "Sala" : "Ver partida",true))
+                        game.Navigate(match.phase == MatchPhase.Lobby ? GamePage.Lobby : match.phase == MatchPhase.Finished ? GamePage.Results : GamePage.Arena);
+                    if (Button("Nueva ronda",false,match.phase != MatchPhase.Lobby)) game.AdminNextRound();
+                });
+                Row(() =>
+                {
+                    if (Button(game.Projecting ? "Detener proyección" : "Proyectar",true)) game.ToggleProjection();
+                    if (Button("Finalizar partida",false,match.InCombat && !game.Access.Busy)) game.AdminFinish();
+                });
+                if (game.Observer is { } observer)
+                {
+                    Row(() =>
+                    {
+                        if (Button("Primera")) observer.Mode = SpectatorDirector.View.FirstPerson;
+                        if (Button("Tercera")) observer.Mode = SpectatorDirector.View.ThirdPerson;
+                        if (Button("Libre")) observer.Mode = SpectatorDirector.View.FreeCamera;
+                        if (Button("Cenital")) observer.Mode = SpectatorDirector.View.Tactical;
+                        if (Button("Auto")) observer.Mode = SpectatorDirector.View.Automatic;
+                    });
+                    var targets = Array.FindAll(match.Ranked(),slot => match.players[slot].connected);
+                    if (targets.Length > 0 && Button("Seguir · " + (observer.Target >= 0 ? match.players[observer.Target].name : "Elegir")))
+                        observer.Target = targets[(Array.IndexOf(targets,observer.Target) + 1) % targets.Length];
+                }
+            }
+            if (adminStatus != null && Button("Ubicación de SQLite",false,!string.IsNullOrEmpty(adminStatus.database)))
+            {
+                string directory = Path.GetDirectoryName(adminStatus.database);
+                if (Directory.Exists(directory)) Application.OpenURL(new Uri(directory).AbsoluteUri);
+                else game.Message = "La base está en el equipo que ejecuta el servidor.";
+            }
+            if (Button("Volver al menú")) { if (match != null) game.Leave(false); else game.Navigate(GamePage.Menu); }
+        }
+
+        void BeginExhibition(bool online)
+        {
+            game.Access.AdminStatus((status,error) =>
+            {
+                if (error != null || status == null) { game.Message = error ?? "No se pudo verificar el rol."; return; }
+                adminStatus = status;
+                room = "Exhibición BLACK SECTOR";
+                ApplyPreset(0);
+                game.SelectNetwork(online,true);
+                game.Navigate(GamePage.Create);
+            });
+        }
+
+        void ApplyPreset(int preset)
+        {
+            minutes = new[] { "3", "5", "10" }[preset];
+            limit = new[] { "15", "20", "30" }[preset];
+            respawn = "3";
+            sudden = preset != 0;
+        }
+    }
+}

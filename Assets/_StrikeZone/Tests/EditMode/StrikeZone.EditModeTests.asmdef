@@ -1,0 +1,7 @@
+{
+  "name": "StrikeZone.EditModeTests",
+  "rootNamespace": "StrikeZone.Tests",
+  "references": ["StrikeZone.Runtime"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

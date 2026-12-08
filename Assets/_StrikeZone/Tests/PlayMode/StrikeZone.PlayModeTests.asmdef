@@ -1,0 +1,6 @@
+{
+  "name": "StrikeZone.PlayModeTests",
+  "rootNamespace": "StrikeZone.Tests",
+  "references": ["StrikeZone.Runtime"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}
