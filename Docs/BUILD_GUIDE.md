@@ -5,13 +5,13 @@
 Usa Unity 6000.6.4f1 desde Unity Hub en la sesión autorizada. El módulo Windows Build Support está instalado en este equipo.
 
 1. Abre este proyecto y espera a que Unity importe los recursos.
-2. Ejecuta **Tools ? Strike Zone ? Setup Project**. Registra Boot, Industrial Sector y TrainingGround, comprueba el arte y audio originales y conserva el App ID. Las escenas de ejemplo quedan deshabilitadas.
-3. Ejecuta **Validate Project**, **Validate Photon** y **Run Tests**.
-4. Usa **Build Development Windows** para pruebas internas. Genera Windows x64 con IL2CPP en `Builds/Development/BlackSector-v1.2.0/BlackSector.exe`.
+2. Usa **Tools → Strike Zone → Build Development Windows** para pruebas internas. El comando ejecuta la preparación de las escenas y recursos, valida Photon y compila Windows x64 con IL2CPP.
+3. Abre `Builds/Development/BlackSector-v1.2.0/BlackSector.exe` y usa en ambos equipos una copia de esa misma compilación.
+4. Si abriste Build Profiles, vuelve al comando de Strike Zone. La compilación de Boot necesita el recurso que prepara el comando y que determina el perfil de red.
 5. Usa **Build Distribution Windows** cuando se complete la autorización de assets. Ruta esperada `Builds/Windows/BlackSector/BlackSector.exe`. Entrega la carpeta completa con UnityPlayer.dll, BlackSector_Data y los demás archivos.
 6. Antes de compartir, prueba la compilación en otro PC y revisa el inventario de dependencias que se guarda en Logs.
 
-La v1.2.0 requiere una sesión autorizada de Unity Hub. El intento por lotes de esta fase se detuvo en LicenseClient-Lenovo. El inventario del jugador comprueba los dos PNG del selector y los clips asignados al catálogo de tres armas. Verifica los derechos antes de una exposición pública o distribución. [Validación v1.2.0](STABLE_EXHIBITION_V120.md)
+La v1.2.0 requiere una sesión autorizada de Unity Hub. El inventario del jugador comprueba los dos PNG del selector y los clips asignados al catálogo de tres armas. Verifica los derechos antes de una exposición pública o distribución. [Validación v1.2.0](STABLE_EXHIBITION_V120.md) · [Diagnóstico de conectividad](CONNECTIVITY_WINDOWS.md)
 
 ## Servidor
 

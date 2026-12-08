@@ -1,5 +1,9 @@
 # Estado de BLACK SECTOR
 
+## Conectividad del ejecutable en Windows
+
+La compilación genérica encontrada en `Builds/Release` omitió el recurso que determina el perfil de red. El flujo de Strike Zone prepara ese recurso. La región inicial Online es Sudamérica y Photon confirmó que está habilitada para el App ID existente. El servidor maestro del registro rechazó conexiones por el límite de 20 CCU. [Diagnóstico y estado de validación](CONNECTIVITY_WINDOWS.md)
+
 ## Stable Exhibition Edition 1.2.0
 
 Tres armas originales y dos clases. Sonidos históricos por GUID y protocolo 21/22/23. El arnés externo superó 27 casos. La aceptación en Unity y Windows queda pendiente por licencias. [Informe v1.2.0](STABLE_EXHIBITION_V120.md)

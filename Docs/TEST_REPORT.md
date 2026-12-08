@@ -1,5 +1,9 @@
 # Historial de pruebas
 
+## Conectividad del ejecutable en Windows
+
+Unity Edit Mode y el arnés UDP local superaron 29 casos cada uno. Unity generó y arrancó el jugador interno Windows x64 IL2CPP. El flujo genérico rechazó la compilación sin el recurso de perfil de red. Se confirmó `sa` con el servidor de nombres y se llegó al servidor maestro de esa región. [Alcance, resultados y pruebas pendientes](CONNECTIVITY_WINDOWS.md)
+
 ## Stable Exhibition Edition 1.2.0
 
 27 casos del arnés externo correctos, compilación de fuentes y cotejo de referencias completados. Las pruebas audiovisuales y el jugador Windows quedan pendientes. [Resultados y validación](STABLE_EXHIBITION_V120.md)
