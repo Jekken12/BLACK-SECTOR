@@ -1,4 +1,4 @@
-# Unity y herramientas locales
+# Unity y archivos temporales
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/
@@ -9,11 +9,12 @@
 /[Bb]ackups/
 /MemoryCaptures/
 /Recordings/
+
+# Editores y archivos generados
 /.vs/
 /.vscode/
 /.idea/
-/AGENTS.m/
-/README.m/
+/AGENTS.md
 /*.csproj
 /*.sln
 /*.slnx
@@ -24,7 +25,7 @@
 **/obj/
 **/__pycache__/
 
-# Datos privados, certificados y configuración local
+# Credenciales y datos privados
 .env
 .env.*
 !.env.example
@@ -44,67 +45,36 @@
 *.jks
 *.snk
 *.log
+
+# Configuraciones privadas
 **/appsettings.Local.json
 **/appsettings.Development.json
 **/appsettings.Production.json
 **/secrets.json
+**/PhotonAppSettings.asset
+**/PhotonServerSettings.asset
+
+# Servidor
 /Server/**/Data/
 /Server/**/Certificates/
 /Server/**/certs/
-/Docs/ReleaseAssetApprovals.md
 
-# Contenido de Simple FPS y Fusion que se obtiene de su fuente autorizada.
-/Assets/3rdParty/
-/Assets/3rdParty.meta
-/Assets/Animations/
-/Assets/Animations.meta
-/Assets/Fonts/
-/Assets/Fonts.meta
-/Assets/Materials/
-/Assets/Materials.meta
-/Assets/Models/
-/Assets/Models.meta
-/Assets/Photon/
-/Assets/Photon.meta
-/Assets/Prefabs/
-/Assets/Prefabs.meta
-/Assets/Resources/
-/Assets/Resources.meta
-/Assets/Scenes/
-/Assets/Scenes.meta
-/Assets/Scripts/
-/Assets/Scripts.meta
-/Assets/Settings/
-/Assets/Settings.meta
-/Assets/Textures/
-/Assets/Textures.meta
-/Assets/TutorialInfo/
-/Assets/TutorialInfo.meta
-
-# Arte local y externos pendientes de revisión.
-/Assets/_StrikeZone/Editor/InternalArt/
-/Assets/_StrikeZone/Editor/InternalArt.meta
+# Archivos temporales de compilación
 /Assets/_StrikeZone/BlackSectorBuildStaging/
 /Assets/_StrikeZone/BlackSectorBuildStaging.meta
+
+# Recursos con permisos de redistribución pendientes
+/Assets/3rdParty/
+/Assets/3rdParty.meta
 /Assets/Hands_Weapons_Animations_Pack_Update/
 /Assets/Hands_Weapons_Animations_Pack_Update.meta
 /Assets/ExternalAssets/FinalPolish/
 /Assets/ExternalAssets/FinalPolish.meta
+/Assets/_StrikeZone/Editor/InternalArt/
+/Assets/_StrikeZone/Editor/InternalArt.meta
 /Assets/_StrikeZone/Art/UI/MenuBackground.png
-/Assets/_StrikeZone/Art/UI/MenuBackground.png.meta
-/Assets/ExternalAssets/BlackSector/*
-!/Assets/ExternalAssets/BlackSector/MenuBackground.png
-!/Assets/ExternalAssets/BlackSector/MenuBackground.png.meta
-
-# Exclusiones adicionales
-/AGENTS.md
-/Assets/ExternalAssets/
-/Assets/ExternalAssets.meta
 /Assets/_StrikeZone/Art/UI/M4.png
-/Assets/_StrikeZone/Art/UI/M4.png.meta
 /Assets/_StrikeZone/Art/UI/escopeta.png
-/Assets/_StrikeZone/Art/UI/escopeta.png.meta
 /Assets/_StrikeZone/Art/UI/MP5K.png
-/Assets/_StrikeZone/Art/UI/MP5K.png.meta
 /Assets/_StrikeZone/Art/UI/Sniper R700.png
-/Assets/_StrikeZone/Art/UI/Sniper R700.png.meta
+/Docs/ReleaseAssetApprovals.md

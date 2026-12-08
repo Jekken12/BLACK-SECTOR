@@ -1,0 +1,10 @@
+﻿fileFormatVersion: 2
+guid: e3129f3676024512b82e6e5e0a73d422
+timeCreated: 1759529670
+AssetOrigin:
+  serializedVersion: 1
+  productId: 272941
+  packageName: Simple FPS Multiplayer - Photon Fusion
+  packageVersion: 2.1.2
+  assetPath: Assets/Photon/Fusion/Runtime/Statistics/Scripts/MultipleOptionsPanel.cs
+  uploadId: 1048032

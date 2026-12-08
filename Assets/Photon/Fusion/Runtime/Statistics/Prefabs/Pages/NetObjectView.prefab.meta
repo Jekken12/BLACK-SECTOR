@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: acaa8fae13d2a8f499f4348abea57706
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 272941
+  packageName: Simple FPS Multiplayer - Photon Fusion
+  packageVersion: 2.1.2
+  assetPath: Assets/Photon/Fusion/Runtime/Statistics/Prefabs/Pages/NetObjectView.prefab
+  uploadId: 1048032

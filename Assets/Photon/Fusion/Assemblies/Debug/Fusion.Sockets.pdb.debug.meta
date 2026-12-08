@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 64b04c8775301554685cb5277c258e3a
+DefaultImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 272941
+  packageName: Simple FPS Multiplayer - Photon Fusion
+  packageVersion: 2.1.2
+  assetPath: Assets/Photon/Fusion/Assemblies/Debug/Fusion.Sockets.pdb.debug
+  uploadId: 1048032

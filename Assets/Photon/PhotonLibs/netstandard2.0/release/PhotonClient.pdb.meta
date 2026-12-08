@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: f497ecd5cede3654f8ebeef5b38988d9
+DefaultImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 272941
+  packageName: Simple FPS Multiplayer - Photon Fusion
+  packageVersion: 2.1.2
+  assetPath: Assets/Photon/PhotonLibs/netstandard2.0/release/PhotonClient.pdb
+  uploadId: 1048032

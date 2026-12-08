@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: d7aee3749b104db88b4339b3346607a7
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 272941
+  packageName: Simple FPS Multiplayer - Photon Fusion
+  packageVersion: 2.1.2
+  assetPath: Assets/Scripts/Gameplay/SceneObjects.cs
+  uploadId: 1048032

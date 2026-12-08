@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: b5a36f5e8bc789d43b06e9553ae9b5ae
+DefaultImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 272941
+  packageName: Simple FPS Multiplayer - Photon Fusion
+  packageVersion: 2.1.2
+  assetPath: Assets/Photon/FusionAddons/SimpleKCC/Fusion.Addons.SimpleKCC.pdb
+  uploadId: 1048032
