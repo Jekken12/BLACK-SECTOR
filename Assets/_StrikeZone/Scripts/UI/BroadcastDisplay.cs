@@ -1,4 +1,3 @@
-using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,7 +7,8 @@ namespace StrikeZone
     {
         StrikeZoneGame game;
         Canvas canvas;
-        Text header, status, board;
+        Text header, status, identity, winner;
+        readonly Text[] standings = new Text[DuelFrame.MaxPlayers];
         readonly TextGenerator feedNames = new();
         readonly FeedRow[] feed = new FeedRow[KillFeedLayout.Rows];
 
@@ -20,7 +20,6 @@ namespace StrikeZone
         RawImage backing, tactical;
         readonly Text[] markers = new Text[DuelFrame.MaxPlayers];
         float refreshAt;
-        readonly StringBuilder text = new();
 
         public static void Attach(StrikeZoneGame game)
         {
@@ -42,7 +41,10 @@ namespace StrikeZone
             backing = Panel("Fondo",new(0,0),new(1,1),new(.032f,.043f,.044f,1));
             header = Caption("BLACK SECTOR    /    EN DIRECTO",new(25,34),new(720,32),new(0,1),24,new(.52f,1,.26f));
             status = Caption("",new(25,75),new(900,95),new(0,1),19,Color.white);
-            board = Caption("",new(25,-23),new(650,250),new(0,0),19,Color.white,true);
+            identity = Caption("",new(25,108),new(900,32),new(0,1),19,Color.white);
+            winner = Caption("",new(25,-228),new(650,25),new(0,0),19,Color.white);
+            for (int i = 0; i < standings.Length; i++)
+                standings[i] = Caption("",new(25,0),new(620,24),new(0,0),19,Color.white);
             tactical = Panel("Vista táctica",new(.27f,.18f),new(.73f,.81f),new(.037f,.055f,.053f,.92f));
             tactical.enabled = false;
             for (int i = 0; i < feed.Length; i++)
@@ -81,7 +83,9 @@ namespace StrikeZone
             if (frame == null) return;
             bool summary = frame.phase == MatchPhase.Lobby || frame.phase == MatchPhase.Finished && !game.HoldingFinalElimination;
             bool show = summary || observer?.Hud != false;
-            header.enabled = status.enabled = board.enabled = show;
+            header.enabled = status.enabled = show;
+            identity.enabled = winner.enabled = false;
+            foreach (var row in standings) row.enabled = false;
             DrawFeed(frame, show && !summary);
             backing.enabled = summary || game.Presentation?.VisualReady != true;
             tactical.enabled = show && !summary && observer?.Tactical == true;
@@ -97,8 +101,8 @@ namespace StrikeZone
                     Mathf.InverseLerp(bounds.min.x,bounds.max.x,at.x),Mathf.InverseLerp(bounds.min.z,bounds.max.z,at.z));
                 marker.rectTransform.pivot = new Vector2(.02f,.5f);
                 marker.rectTransform.anchoredPosition = Vector2.zero;
-                marker.text = "◆  " + player.name;
-                marker.color = i == observer.Target ? new(.52f,1,.26f) : player.fighter.health > 0 ? Color.white : Color.gray;
+                marker.text = "◆  " + OperatorPalette.Alias(frame,i);
+                marker.color = OperatorPalette.ForSlot(i);
             }
             if (!show) return;
             int[] order = frame.Ranked();
@@ -112,19 +116,26 @@ namespace StrikeZone
             {
                 var fighter = frame.Fighter(target);
                 var ammo = $"   {fighter.magazine}/{fighter.reserve}";
-                status.text += $"\n{frame.players[target].name}   ·   POS. {frame.Position(target,order)}    ·    PV {fighter.health}    ·    {game.weapons[fighter.weapon].title}{ammo}";
+                identity.enabled = true;
+                identity.color = OperatorPalette.ForSlot(target);
+                identity.text = $"{OperatorPalette.Alias(frame,target)}   ·   POS. {frame.Position(target,order)}    ·    PV {fighter.health}    ·    {game.weapons[fighter.weapon].title}{ammo}";
             }
-            text.Clear();
             if (frame.phase == MatchPhase.Finished)
-                text.AppendLine(frame.winner >= 0 ? $"VICTORIA · {frame.players[frame.winner].name}" : "EMPATE · POSICIONES COMPARTIDAS");
+            {
+                winner.enabled = true;
+                winner.text = frame.winner >= 0 ? $"VICTORIA · {OperatorPalette.Alias(frame,frame.winner)}" : "EMPATE · POSICIONES COMPARTIDAS";
+            }
             int count = summary || game.Scoreboard ? order.Length : Mathf.Min(3,order.Length);
             for (int i = 0; i < count; i++)
             {
                 int slot = order[i];
                 var fighter = frame.Fighter(slot);
-                text.AppendLine($"{frame.Position(slot,order):00}    {frame.players[slot].name}    {fighter.kills} / {fighter.deaths}");
+                var row = standings[i];
+                row.enabled = true;
+                row.rectTransform.anchoredPosition = new Vector2(25, 23 + (count - 1 - i) * 24);
+                row.color = OperatorPalette.ForSlot(slot);
+                row.text = $"{frame.Position(slot,order):00}    {OperatorPalette.Alias(frame,slot)}    {fighter.kills} / {fighter.deaths}";
             }
-            board.text = text.ToString();
         }
 
         void DrawFeed(DuelFrame frame, bool show)

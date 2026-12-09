@@ -98,7 +98,8 @@ namespace StrikeZone
                     float y = 236 + i * 32;
                     if (id == slot) Fill(new Rect(241,y,799,30),new Color(Green.r,Green.g,Green.b,.14f));
                     GUI.Label(new Rect(249,y,54,30),frame.Position(id,ranked).ToString("00"),id == slot ? floatingHot : note);
-                    GUI.Label(new Rect(311,y,251,30),player.name,id == slot ? floatingHot : note);
+                    Fill(new Rect(308,y + 9,10,10),OperatorPalette.ForSlot(id));
+                    GUI.Label(new Rect(324,y,241,30),OperatorPalette.Alias(frame,id),note);
                     GUI.Label(new Rect(568,y,80,30),stats.kills.ToString(),note);
                     GUI.Label(new Rect(656,y,90,30),stats.deaths.ToString(),note);
                     GUI.Label(new Rect(743,y,78,30),stats.Ratio.ToString("0.00"),note);
@@ -154,7 +155,7 @@ namespace StrikeZone
         void DrawObserverHud(DuelFrame frame,SpectatorDirector observer)
         {
             if (!observer.Hud) return;
-            HudPanel(new Rect(30,22,530,84),Green);
+            HudPanel(new Rect(30,22,530,84),OperatorPalette.ForSlot(observer.Target));
             GUI.Label(new Rect(47,26,504,32),"EN DIRECTO   ·   " + MapCatalog.For(frame.rules.mapId).Name, label);
             int slot = observer.Target;
             if (slot >= 0)
@@ -162,7 +163,7 @@ namespace StrikeZone
                 var actor = frame.Fighter(slot);
                 var order = frame.Ranked();
                 var ammunition = $"{actor.magazine}/{actor.reserve}";
-                GUI.Label(new Rect(47,62,504,37),$"{Clock(frame.remaining)}  /  {frame.players[slot].name}  ·  POS. {frame.Position(slot,order)}  ·  PV {actor.health}  ·  {ammunition}",note);
+                GUI.Label(new Rect(47,62,504,37),$"{Clock(frame.remaining)}  /  {OperatorPalette.Alias(frame,slot)}  ·  POS. {frame.Position(slot,order)}  ·  PV {actor.health}  ·  {ammunition}",note);
             }
             if (frame.phase == MatchPhase.Countdown) Notice("Comienza en " + Mathf.CeilToInt(frame.remaining),294);
             GUI.Label(new Rect(36,665,1180,34),"←/→ Jugador   ·   F1 Primera   ·   F2 Tercera   ·   F3 Libre   ·   F4 Cenital   ·   F5 Auto   ·   H HUD   ·   Esc Panel",note);
@@ -182,8 +183,8 @@ namespace StrikeZone
                     if (!frame.players[player].connected || f.spawn == 0) continue;
                     float x = plan.x + plan.width * Mathf.InverseLerp(observer.Bounds.min.x,observer.Bounds.max.x,f.position.x);
                     float y = plan.yMax - plan.height * Mathf.InverseLerp(observer.Bounds.min.z,observer.Bounds.max.z,f.position.z);
-                    Fill(new Rect(x - 4,y - 4,8,8),f.health > 0 ? player == slot ? Green : White : Muted);
-                    GUI.Label(new Rect(x + 8,y - 11,142,25),frame.players[player].name,note);
+                    Fill(new Rect(x - 4,y - 4,8,8),OperatorPalette.ForSlot(player));
+                    GUI.Label(new Rect(x + 8,y - 11,170,25),OperatorPalette.Alias(frame,player),note);
                 }
             }
             if (!game.Scoreboard) return;
@@ -194,7 +195,9 @@ namespace StrikeZone
             {
                 int player = ranked[i];
                 var f = frame.Fighter(player);
-                GUI.Label(new Rect(49,173 + i * 29,290,25),$"{frame.Position(player,ranked):00}     {frame.players[player].name}    {f.kills}/{f.deaths}",player == slot ? floatingHot : note);
+                float y = 173 + i * 29;
+                Fill(new Rect(49,y + 7,10,10),OperatorPalette.ForSlot(player));
+                GUI.Label(new Rect(65,y,281,25),$"{frame.Position(player,ranked):00}   {OperatorPalette.Alias(frame,player)}    {f.kills}/{f.deaths}",note);
             }
         }
 

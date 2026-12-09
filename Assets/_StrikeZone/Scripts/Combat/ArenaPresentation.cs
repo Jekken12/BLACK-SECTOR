@@ -111,6 +111,7 @@ namespace StrikeZone
             if (art != null)
             {
                 var rig = UnityEngine.Object.Instantiate(art.opponent, arena.transform, false).GetComponent<AnimatedRig>();
+                OperatorPalette.Apply(rig, index);
                 return new Avatar { root = rig.transform, rig = rig, audio = SpatialSource(rig.gameObject, art.effects),
                     fireAudio = WeaponSource(Child(rig.transform, "Disparo remoto").gameObject, true, true),
                     weaponAudio = WeaponSource(Child(rig.transform, "Manejo remoto").gameObject, true) };
@@ -124,6 +125,10 @@ namespace StrikeZone
             avatar.rightArm = Joint(avatar.root, "Brazo derecho", new(.29f,1.39f,0), .48f, .14f, armor);
             avatar.leftLeg = Joint(avatar.root, "Pierna izquierda", new(-.15f,.94f,0), .87f, .19f, arena.dark);
             avatar.rightLeg = Joint(avatar.root, "Pierna derecha", new(.15f,.94f,0), .87f, .19f, arena.dark);
+            var colors = new MaterialPropertyBlock();
+            colors.SetColor("_BaseColor", OperatorPalette.ForSlot(index));
+            foreach (var panel in avatar.root.GetComponentsInChildren<Renderer>())
+                if (panel.sharedMaterial == armor) panel.SetPropertyBlock(colors);
             for (int i = 0; i < WeaponSpec.Count; i++)
             {
                 var weapon = Child(avatar.rightArm, specs[i].title, new(0,-.43f,0));

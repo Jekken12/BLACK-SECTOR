@@ -22,6 +22,41 @@ namespace StrikeZone.Tests
         public void TearDown() { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
 
         [Test]
+        public void OperatorColorsAreDistinctInBothSlotLayoutsAndIsolatedPerRenderer()
+        {
+            Assert.That(Enumerable.Range(0, 8).Select(OperatorPalette.ForSlot).Distinct().Count(), Is.EqualTo(8));
+            Assert.That(Enumerable.Range(1, 8).Select(OperatorPalette.ForSlot).Distinct().Count(), Is.EqualTo(8));
+            var parent = new GameObject("Prueba de colores");
+            var material = ArenaLayout.MaterialFor(Color.gray);
+            material.name = "Man_Cloth_Up_01";
+            try
+            {
+                for (int slot = 0; slot < 8; slot++)
+                {
+                    var operatorObject = new GameObject("Operador");
+                    operatorObject.transform.SetParent(parent.transform);
+                    var renderer = operatorObject.AddComponent<SkinnedMeshRenderer>();
+                    renderer.sharedMaterial = material;
+                    OperatorPalette.Apply(operatorObject.AddComponent<AnimatedRig>(), slot);
+                }
+                var properties = new MaterialPropertyBlock();
+                for (int slot = 0; slot < parent.transform.childCount; slot++)
+                {
+                    var renderer = parent.transform.GetChild(slot).GetComponent<SkinnedMeshRenderer>();
+                    renderer.GetPropertyBlock(properties, 0);
+                    Assert.That(Vector4.Distance(properties.GetColor("_BaseColor"), OperatorPalette.ForSlot(slot)), Is.LessThan(.0001f));
+                    Assert.That(renderer.sharedMaterial, Is.SameAs(material));
+                }
+                Assert.That(Vector4.Distance(material.color, Color.gray), Is.LessThan(.0001f));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(parent);
+                UnityEngine.Object.DestroyImmediate(material);
+            }
+        }
+
+        [Test]
         public void AllControlBindingsPersistRejectConflictsAndReset()
         {
             var actions = (DuelControl[])Enum.GetValues(typeof(DuelControl));

@@ -11,3 +11,9 @@ Unity 6000.6.4f1 ejecutó 36 de 36 pruebas de Edit Mode y 30 de 31 de Play Mode.
 `DrawControls` recorría 13 asignaciones por parejas y pedía el índice 13 en la última fila. El registro de v1.2.2 muestra `IndexOutOfRangeException` en `DrawBinding` y `DrawControls`. El extracto está en `Logs/V123/Baseline-ControlsException.txt`. Cada fila utiliza los índices disponibles, incluida la asignación de Pausa. La configuración conserva las teclas predeterminadas, la validación de conflictos y el guardado de preferencias.
 
 Edit Mode pasó 37 de 37, incluida la prueba de reasignación, conflicto, guardado y restauración. Play Mode pasó 30 de 31 y comprobó la ida y el regreso desde el menú principal y desde una pausa con la sala LAN abierta. El fallo de la pistola coincide con la línea base. Registros `Logs/V123/Phase1Verified-*`.
+
+## Fase 2 · Identidad de los combatientes
+
+El prefab interno `Opponent` y Adventure Character traen un conjunto de texturas para la ropa. Cada plaza aplica su color mediante `MaterialPropertyBlock` a los renderers del operador instanciado. La chaqueta usa una base neutra para que los colores se distingan bajo la iluminación industrial y conserva las texturas de superficie. El marcador y el espectador muestran el color junto con el alias y el número de plaza. La plaza 8 reutiliza el color de la plaza 0 porque solo se asigna a un combatiente en salas donde la plaza 0 aloja al espectador.
+
+Edit Mode pasó 38 de 38. La nueva prueba verifica ocho colores distintos con y sin espectador, y el aislamiento entre renderers que comparten material. Play Mode pasó 30 de 31, con el fallo previo de la pistola. Registros `Logs/V123/Phase2Verified-*`.
