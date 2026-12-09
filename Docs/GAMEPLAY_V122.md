@@ -40,9 +40,45 @@ El invitado ocupa una plaza de transporte independiente y no interviene en el co
 
 Se comprobó que no había escucha local en el puerto 5050. La prueba usó una dirección HTTPS sin servicio, dos clientes UDP loopback y el flujo completo del anfitrión. Verificó admisión, inicio, cámara, cambio de combatiente, rechazo del acceso a cuentas y una segunda ronda. Edit Mode pasó 35 de 35. Play Mode pasó 30 de 31 con el fallo visual previo de la pistola. Registros `Logs/V122/Phase3-*`. Falta comprobar dos PCs y la salida 2 con un escritorio extendido.
 
+## Fase 4 · Diagnóstico Online
+
+La sesión estable guardada en `Player.log` registró en el cliente un RTT de juego de 33 ms, un RTT de Photon Cloud de 215 ms, una pausa máxima de recepción de juego de 267 ms y 393.303 bytes de tráfico de juego en la ventana de diez segundos. El intervalo máximo identifica períodos sin recibir datos. El registro carece de marcas por instantánea para medir su antigüedad o separar retransmisiones de retrasos en el procesamiento.
+
+La implementación envía un estado fiable comprimido cada 83,3 ms como máximo nominal, unas 12 veces por segundo. Fusion transporta y rearma esos estados por separado. La cámara local aplica de inmediato la rotación de entrada y suaviza la posición recibida. Los personajes remotos se acercan a la última posición con suavizado exponencial. Cada etapa puede añadir retraso de presentación. [Transferencia fiable de Fusion](https://doc.photonengine.com/fusion/v2/manual/data-transfer/data-streaming)
+
+La prueba de códec con Unity y un estado sintético de ocho combatientes más el espectador produjo 1.699 bytes comprimidos. Procesar 1.024 recepciones deliberadamente obsoletas en el editor pasó de **287,502 ms a 0,107 ms**. La medición caracteriza el coste de descartar esos estados en el receptor. Registros `Logs/V122/Phase4BeforeCodecRun-EditMode.log` y `Logs/V122/Phase4Final-EditMode.log`.
+
+En la prueba con dos peers del mismo proceso de Unity, Photon en `sa` creó la sala pública, la devolvió en la búsqueda y registró una conexión directa. El anfitrión avanzó la secuencia de envío y el arnés agotó el tiempo de espera para asignar la plaza y recibir la primera instantánea. Quedan por medir en dos ejecutables el RTT posterior, la frecuencia efectiva, el jitter, la antigüedad de estados, los FPS de cada PC y el retraso entre entrada y respuesta. Registro `Logs/V122/Phase4CloudMeasured-PlayMode.log`.
+
+El cliente compara la clave de Fusion con la versión, la plaza y la secuencia aceptada antes de descomprimir. Después comprueba que el estado coincide con esa clave. Se verificó que los eventos críticos de las instantáneas válidas llegan intactos. El HUD muestra el RTT de juego de Fusion convertido de segundos a milisegundos.
+
+El alcance de la optimización se limitó al coste de procesar instantáneas obsoletas. Ajustar la interpolación requiere medir el retraso de presentación en dos PCs. La predicción con reconciliación necesita un estado de movimiento reproducible y confirmación de entradas. La replicación nativa requiere trasladar parte del estado a objetos de red. La compensación de latencia requiere registrar poses autoritativas y limitar cuánto puede retroceder un disparo. [Simulación de Fusion](https://doc.photonengine.com/fusion/v2/concepts-and-patterns/network-simulation-loop) · [Compensación de latencia](https://doc.photonengine.com/fusion/v2/manual/advanced/lag-compensation)
+
+## Compilación y aceptación
+
+`Builds/Development/BlackSector-v1.2.2/BlackSector.exe` se generó con **Tools → Strike Zone → Build Development Windows**, invocando el mismo método desde Unity 6000.6.4f1. Se verificaron Windows x64, IL2CPP, las tres escenas, los recursos de Photon y el perfil interno con protocolo 25. El SHA-256 de `GameAssembly.dll` es `3c7d4a49c54cca9deb16809e46fe66d409ae3a6e029d1db2aa3d55e970bfbbf0`. Registro `Logs/V122/V122-WindowsBuild.log`.
+
+El jugador arrancó y creó su dispositivo gráfico en Windows. La prueba automatizada de pulsaciones se detuvo porque la ventana quedó sin foco. La comprobación manual de ESC en el ejecutable sigue pendiente. Registro `Logs/V122/WindowsPlayer-ESC.log`.
+
+La regresión final pasó **36 de 36** pruebas en Edit Mode y **30 de 31** en Play Mode. El fallo se reproduce en la línea base y corresponde a la comprobación de visibilidad de la pistola al apuntar. Registros `Logs/V122/Phase4Final-EditMode.xml` y `Logs/V122/Phase4Final-PlayMode.xml`.
+
+Para la aceptación, copia la carpeta completa de la misma compilación a dos PCs. Prueba LAN por descubrimiento y conexión directa, y Online en Sudamérica mediante búsqueda pública y código privado. En ambos transportes, inicia una ronda con el anfitrión espectador y dos combatientes, verifica la sincronización de las confirmaciones de cabeza y comienza una segunda ronda. En Windows con escritorio extendido, comprueba la salida 2 y el regreso a la ventana principal. Para comparar latencia, registra en ambos equipos FPS y tiempos de entrada, envío, recepción y presentación durante recorridos equivalentes.
+
+## Archivos modificados por fase
+
+Las rutas de código y recursos de Unity son relativas a `Assets/_StrikeZone/`. Los scripts nuevos incluyen su archivo `.meta`.
+
+| Fase | Archivos |
+| --- | --- |
+| ESC | `Scripts/Core/StrikeZoneGame.cs`, `Scripts/UI/ExhibitionScreens.cs`, `Scripts/UI/MultiplayerScreens.cs`, `Scripts/UI/StrikeZoneInterface.cs`, `Scripts/UI/StrikeZoneMenus.cs`, `Tests/PlayMode/CombatTests.cs`, `Tests/PlayMode/NavigationTests.cs` |
+| Daño y protocolo | `Editor/ProjectSetup.cs`, `ProjectSettings/ProjectSettings.asset` en la raíz, `ScriptableObjects/Pistol.asset`, `ScriptableObjects/Rifle.asset`, `ScriptableObjects/Shotgun.asset`, `Scripts/Combat/AimVisibility.cs`, `Scripts/Combat/ArenaPresentation.cs`, `Scripts/Combat/CombatHitboxes.cs`, `Scripts/Combat/DuelSimulation.cs`, `Scripts/Combat/WeaponSpec.cs`, `Scripts/Core/DuelState.cs`, `Scripts/Networking/MatchTransport.cs`, `Scripts/Networking/FusionSession.cs`, `Scripts/UI/LoadoutScreen.cs`, `Scripts/UI/StrikeZoneHud.cs`, `Tests/EditMode/CoreTests.cs`, `Tests/PlayMode/CombatTests.cs` |
+| Espectador | `Scripts/Core/StrikeZoneGame.cs`, `Scripts/UI/BlackSectorMenu.cs`, `Scripts/UI/ExhibitionScreens.cs`, `Scripts/UI/StrikeZoneInterface.cs`, `Scripts/UI/StrikeZoneMenus.cs`, `Tests/PlayMode/SpectatorRoomTests.cs` |
+| Instantáneas | `Scripts/Networking/FusionSession.cs`, `Tests/EditMode/FusionSnapshotTests.cs`, `Tests/EditMode/StrikeZone.EditModeTests.asmdef` |
+| Documentación | `Docs/GAMEPLAY_V122.md`, `Docs/BUILD_GUIDE.md`, `Docs/IMPLEMENTATION_STATUS.md`, `Docs/TEST_REPORT.md` |
+
 ## Volver a la edición estable
 
-Ejecuta el jugador preservado en `Builds/Development/BlackSector-v1.2.0/BlackSector.exe` o extrae una copia del ZIP del respaldo. Usa la misma edición en todos los equipos de la sala. Para abrir el código estable sin mover la rama en desarrollo, crea un directorio de trabajo separado con:
+Ejecuta el jugador preservado en `Builds/Development/BlackSector-v1.2.0/BlackSector.exe` o extrae una copia del ZIP del respaldo. Se volvieron a cotejar los hashes del reproductor estable y su ZIP después de compilar 1.2.2. Usa la misma edición en todos los equipos de la sala. El siguiente comando abre el código del tag estable en un directorio de trabajo separado.
 
 ```powershell
 git worktree add --detach ..\BLACK-SECTOR-stable v1.2.1-stable

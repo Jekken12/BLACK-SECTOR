@@ -267,11 +267,14 @@ namespace StrikeZone
         public void OnReliableDataReceived(NetworkRunner active, PlayerRef player, ReliableKey key, ReadOnlySpan<byte> data)
         {
             if (active != runner || Host || !Active || data.Length == 0 || data.Length > Limit) return;
+            key.GetInts(out int marker, out int incomingSequence, out int slot, out int incomingVersion);
+            if (marker != SnapshotKey || incomingVersion != version || incomingSequence <= receivedSequence ||
+                slot < 1 || slot >= DuelFrame.MaxPlayers) return;
             try
             {
                 var state = Decode(data);
-                if (state?.frame == null || !state.frame.Valid || state.version != version ||
-                    state.slot < 1 || state.slot >= state.frame.rules.ConnectionCapacity || state.sequence <= receivedSequence) return;
+                if (state?.frame == null || state.version != incomingVersion || state.sequence != incomingSequence ||
+                    state.slot != slot || !state.frame.Valid || slot >= state.frame.rules.ConnectionCapacity) return;
                 receivedSequence = state.sequence;
                 LocalSlot = state.slot;
                 Received = state.frame;

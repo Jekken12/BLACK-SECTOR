@@ -1,5 +1,9 @@
 # Historial de pruebas
 
+## Gameplay & Exhibition 1.2.2
+
+Edit Mode pasó 36 de 36 y Play Mode pasó 30 de 31. El fallo de visibilidad de la pistola se reproduce en la línea base. La integración LAN con dos clientes locales comprobó el espectador independiente sin servidor de cuentas y el comienzo de otra ronda. La medición de instantáneas obsoletas pasó de 287,502 ms a 0,107 ms para 1.024 recepciones sintéticas. Se compiló y auditó el jugador interno Windows x64 IL2CPP. [Resultados por fase y aceptación pendiente](GAMEPLAY_V122.md)
+
 ## Conectividad del ejecutable en Windows
 
 Unity Edit Mode y el arnés UDP local superaron 29 casos cada uno. Unity generó y arrancó el jugador interno Windows x64 IL2CPP. El flujo genérico rechazó la compilación sin el recurso de perfil de red. Se confirmó `sa` con el servidor de nombres y se llegó al servidor maestro de esa región. [Alcance, resultados y pruebas pendientes](CONNECTIVITY_WINDOWS.md)

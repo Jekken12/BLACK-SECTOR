@@ -1,5 +1,9 @@
 # Estado de BLACK SECTOR
 
+## Gameplay & Exhibition 1.2.2
+
+Navegación contextual con ESC, daño por zona y distancia bajo autoridad del anfitrión, sala de espectador para invitados independientes y descarte temprano de estados obsoletos de Fusion. El ejecutable interno Windows x64 IL2CPP está en `Builds/Development/BlackSector-v1.2.2`. La aceptación entre dos equipos físicos y la salida secundaria en escritorio extendido siguen pendientes. [Informe 1.2.2](GAMEPLAY_V122.md)
+
 ## Conectividad del ejecutable en Windows
 
 La compilación genérica encontrada en `Builds/Release` omitió el recurso que determina el perfil de red. El flujo de Strike Zone prepara ese recurso. La región inicial Online es Sudamérica y Photon confirmó que está habilitada para el App ID existente. El servidor maestro del registro rechazó conexiones por el límite de 20 CCU. [Diagnóstico y estado de validación](CONNECTIVITY_WINDOWS.md)
