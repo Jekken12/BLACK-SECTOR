@@ -4,7 +4,7 @@ namespace StrikeZone
 {
     public sealed partial class StrikeZoneInterface
     {
-        GUIStyle weaponLabel;
+        GUIStyle weaponLabel, mapSymbol, mapAlias;
 
         void DrawArena()
         {
@@ -126,6 +126,8 @@ namespace StrikeZone
                 string health = bot.health > 0 ? $"{bot.health} PV" : $"reaparece en {Mathf.CeilToInt(bot.respawn)} s";
                 GUI.Label(new Rect(36,100,330,25),$"BOT DE PRÁCTICA   ·   {health}",note);
             }
+            if (game.Options.minimap && !game.Paused && !game.Scoreboard)
+                DrawTacticalMap(frame,new Rect(36,384,224,178),slot,false);
             if (game.Paused) DrawPause();
         }
 
@@ -181,25 +183,8 @@ namespace StrikeZone
             if (frame.phase == MatchPhase.Countdown) Notice("Comienza en " + Mathf.CeilToInt(frame.remaining),294);
             GUI.Label(new Rect(36,665,1180,34),"←/→ Jugador   ·   F1 Primera   ·   F2 Tercera   ·   F3 Libre   ·   F4 Cenital   ·   F5 Auto   ·   H HUD   ·   Esc Panel",note);
             DrawKillFeed(frame);
-            if (observer.Tactical)
-            {
-                var plan = new Rect(380,146,520,424);
-                Fill(plan,new Color(Ink.r,Ink.g,Ink.b,.91f));
-                for (int i = 1; i < 8; i++)
-                {
-                    Fill(new Rect(plan.x + plan.width * i / 8,plan.y,1,plan.height),Edge);
-                    Fill(new Rect(plan.x,plan.y + plan.height * i / 8,plan.width,1),Edge);
-                }
-                foreach (int player in frame.Ranked())
-                {
-                    var f = frame.Fighter(player);
-                    if (!frame.players[player].connected || f.spawn == 0) continue;
-                    float x = plan.x + plan.width * Mathf.InverseLerp(observer.Bounds.min.x,observer.Bounds.max.x,f.position.x);
-                    float y = plan.yMax - plan.height * Mathf.InverseLerp(observer.Bounds.min.z,observer.Bounds.max.z,f.position.z);
-                    Fill(new Rect(x - 4,y - 4,8,8),OperatorPalette.ForSlot(player));
-                    GUI.Label(new Rect(x + 8,y - 11,170,25),OperatorPalette.Alias(frame,player),note);
-                }
-            }
+            if (game.Options.minimap)
+                DrawTacticalMap(frame,new Rect(890,385,350,254),slot,true);
             if (!game.Scoreboard) return;
             var ranked = frame.Ranked();
             Fill(new Rect(37,132,317,55 + ranked.Length * 29),new Color(Ink.r,Ink.g,Ink.b,.85f));
@@ -211,6 +196,52 @@ namespace StrikeZone
                 float y = 173 + i * 29;
                 Fill(new Rect(49,y + 7,10,10),OperatorPalette.ForSlot(player));
                 GUI.Label(new Rect(65,y,281,25),$"{frame.Position(player,ranked):00}   {OperatorPalette.Alias(frame,player)}    {f.kills}/{f.deaths}",note);
+            }
+        }
+
+        void DrawTacticalMap(DuelFrame frame, Rect area, int localSlot, bool spectator)
+        {
+            var map = game.Presentation.Map;
+            var size = map.Fit(new Vector2(area.width - 2,area.height - 23));
+            var floor = new Rect(area.x,area.yMax - size.y,size.x,size.y);
+            if (spectator) floor.x = area.xMax - size.x;
+            HudPanel(new Rect(floor.x - 1,floor.y - 23,floor.width + 2,floor.height + 24),Edge);
+            mapSymbol ??= new GUIStyle(label) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
+            mapAlias ??= new GUIStyle(note) { clipping = TextClipping.Clip, wordWrap = false, fontSize = 13 };
+            GUI.Label(new Rect(floor.x + 5,floor.y - 22,floor.width - 10,21),"N   ·   + Salud   ·   M Munición",mapAlias);
+            GUI.DrawTexture(floor,map.Floor);
+            var tint = GUI.color;
+            for (int index = 0; index < map.Supplies.Length; index++)
+            {
+                if (!SupplyPoints.Available(frame.pickups,index)) continue;
+                Vector2 point = Project(map.Supplies[index]);
+                GUI.color = SupplyPoints.ColorFor(index);
+                GUI.Label(new Rect(point.x - 8,point.y + (SupplyPoints.Health(index) ? -16 : 0),16,16),
+                    SupplyPoints.Health(index) ? "+" : "M",mapSymbol);
+            }
+            for (int slot = 0; slot < frame.players.Length; slot++)
+            {
+                if (!TacticalMap.ShowPlayer(frame,slot,localSlot,spectator)) continue;
+                var fighter = frame.Fighter(slot);
+                Vector2 point = Project(fighter.position);
+                Color color = spectator ? OperatorPalette.ForSlot(slot) : White;
+                GUI.color = color;
+                var matrix = GUI.matrix;
+                GUIUtility.RotateAroundPivot(fighter.yaw,point);
+                GUI.Label(new Rect(point.x - 10,point.y - 12,20,22),"▲",mapSymbol);
+                GUI.matrix = matrix;
+                if (spectator)
+                {
+                    float x = Mathf.Clamp(point.x + 7,floor.x,Mathf.Max(floor.x,floor.xMax - 152));
+                    GUI.Label(new Rect(x,point.y - 9,152,20),OperatorPalette.Alias(frame,slot),mapAlias);
+                }
+            }
+            GUI.color = tint;
+
+            Vector2 Project(Vector3 position)
+            {
+                var point = map.Project(position);
+                return new Vector2(floor.x + point.x * floor.width,floor.yMax - point.y * floor.height);
             }
         }
 

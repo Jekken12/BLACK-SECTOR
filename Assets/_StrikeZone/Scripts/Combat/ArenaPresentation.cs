@@ -33,6 +33,8 @@ namespace StrikeZone
         readonly AnimatedRig firstPerson;
         readonly OperatorVisual art;
         readonly ArenaLighting lighting;
+        TacticalMap tacticalMap;
+        public TacticalMap Map => tacticalMap ??= new TacticalMap(arena);
         public bool VisualReady { get; private set; }
         readonly List<AudioClip> generated = new();
         readonly ShotEffects effects;
@@ -575,6 +577,7 @@ namespace StrikeZone
             foreach (var clip in generated) UnityEngine.Object.Destroy(clip);
             foreach (var material in weaponMaterials) UnityEngine.Object.Destroy(material);
             if (supplySign != null) UnityEngine.Object.Destroy(supplySign);
+            tacticalMap?.Dispose();
             effects.Dispose();
         }
     }

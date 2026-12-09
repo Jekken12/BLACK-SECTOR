@@ -23,3 +23,9 @@ Edit Mode pasó 38 de 38. La nueva prueba verifica ocho colores distintos con y 
 El botiquín interno reutiliza la malla y los materiales del modelo de Simple FPS. Las cajas de munición muestran cartuchos y el cliente dibuja ambos recursos según la máscara de disponibilidad existente. El aviso muestra la tecla de interacción configurada y comprueba distancia y obstáculos. Un cliente remoto solo recibe la reserva del arma equipada. Si el suministro corresponde al arma guardada, muestra «Intentar recoger» y el anfitrión valida la reserva exacta. Se conservan los 12 segundos, los valores de recuperación, el sonido y el protocolo.
 
 Edit Mode pasó 38 de 38, con comprobaciones de disponibilidad y evento de recogida por UDP loopback y por recepción de instantáneas de Fusion. Play Mode pasó 32 de 33 e incluyó entrenamiento, obstáculo, dos solicitudes simultáneas y reaparición del suministro. El fallo de la pistola coincide con la línea base. Registros `Logs/V123/Phase3-*`.
+
+## Fase 4 · Minimapa
+
+El plano se genera una vez a partir de los límites y superficies transitables de la arena cargada. Industrial Sector y TrainingGround usan el mismo cálculo con sus posiciones reales. El HUD del combatiente muestra su posición, orientación y los recursos disponibles. El espectador y la proyección muestran los alias y colores de los combatientes. La opción «Mostrar minimapa» queda guardada en las preferencias.
+
+Edit Mode pasó 38 de 38. Play Mode pasó 33 de 34 y verificó coordenadas, disponibilidad de datos de suministros y visibilidad restringida de combatientes. El fallo de la pistola coincide con la línea base. Registros `Logs/V123/Phase4-*`.

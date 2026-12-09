@@ -25,11 +25,8 @@ namespace StrikeZone
 
         public SpectatorDirector(ArenaLayout arena)
         {
-            var bounds = new Bounds(arena.spawnLookAt,Vector3.zero);
-            foreach (var spawn in arena.spawns) bounds.Encapsulate(spawn);
-            bounds.Expand(new Vector3(12,20,12));
-            Bounds = bounds;
-            freePosition = bounds.center + Vector3.up * 4;
+            Bounds = TacticalMap.BoundsFor(arena);
+            freePosition = Bounds.center + Vector3.up * 4;
         }
 
         public void Update(DuelFrame frame,Camera camera,bool controls,float delta)

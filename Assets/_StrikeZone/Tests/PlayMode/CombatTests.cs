@@ -61,6 +61,26 @@ namespace StrikeZone.Tests
         }
 
         [UnityTest]
+        public IEnumerator TacticalMapUsesArenaCoordinatesAndRestrictsCombatantMarkers()
+        {
+            Setup(false, out var state);
+            var arena = root.GetComponent<ArenaLayout>();
+            using var map = new TacticalMap(arena);
+            Assert.That(map.Floor.width, Is.GreaterThan(0));
+            Assert.That(map.Floor.height, Is.GreaterThan(0));
+            Assert.That(map.Project(map.Bounds.min), Is.EqualTo(Vector2.zero));
+            Assert.That(map.Project(map.Bounds.max), Is.EqualTo(Vector2.one));
+            Assert.That(map.Project(state.first.position).y, Is.LessThan(map.Project(state.second.position).y));
+            Assert.That(map.Supplies, Is.SameAs(arena.pickupPositions));
+            Assert.That(TacticalMap.ShowPlayer(state,0,0,false), Is.True);
+            Assert.That(TacticalMap.ShowPlayer(state,1,0,false), Is.False);
+            Assert.That(TacticalMap.ShowPlayer(state,1,-1,true), Is.True);
+            state.players[1].practiceTarget = true;
+            Assert.That(TacticalMap.ShowPlayer(state,1,-1,true), Is.False);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator IndustrialSessionSeatsEightCombatantsAndNoSpectatorMotor()
         {
             root = new GameObject(MapCatalog.For(0).Name);

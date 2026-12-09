@@ -8,7 +8,7 @@ namespace StrikeZone
         public bool invert, bob, autoReload, fullscreen, vsync, shadows;
         public int resolution, quality, cap, shadowQuality;
         public float brightness, exposure;
-        public bool bloom, postProcessing, reducedMotion, trainingMusic, blood;
+        public bool bloom, postProcessing, reducedMotion, trainingMusic, blood, minimap;
         public int loadout { get; private set; }
         public static readonly Vector2Int[] Sizes = { new(1280,720), new(1366,768), new(1600,900), new(1920,1080) };
         public static readonly int[] Caps = { 60, 120, 144, 0 };
@@ -33,6 +33,7 @@ namespace StrikeZone
             reducedMotion = Toggle("reducedMotion", false);
             trainingMusic = Toggle("trainingMusic",false);
             blood = Toggle("blood",false);
+            minimap = Toggle("minimap",true);
             int savedLoadout = PlayerPrefs.GetInt("sz.loadout", 0);
             loadout = LoadoutCatalog.Normalize(savedLoadout);
             if (savedLoadout != loadout)
@@ -46,7 +47,7 @@ namespace StrikeZone
         public void Reset()
         {
             foreach (string key in new[] { "master", "effects", "music", "ui", "ambience", "sensitivity", "fov", "sway",
-                "crosshair", "invert", "bob", "autoReload", "fullscreen", "vsync", "shadows", "resolution", "quality", "cap", "brightness", "exposure", "bloom", "postProcessing", "reducedMotion", "shadowQuality", "trainingMusic", "blood" })
+                "crosshair", "invert", "bob", "autoReload", "fullscreen", "vsync", "shadows", "resolution", "quality", "cap", "brightness", "exposure", "bloom", "postProcessing", "reducedMotion", "shadowQuality", "trainingMusic", "blood", "minimap" })
                 PlayerPrefs.DeleteKey("sz." + key);
             Controls.Reset();
             Load();
@@ -64,6 +65,7 @@ namespace StrikeZone
             Write("postProcessing", postProcessing); Write("reducedMotion", reducedMotion);
             Write("trainingMusic",trainingMusic);
             Write("blood",blood);
+            Write("minimap",minimap);
             PlayerPrefs.SetInt("sz.resolution", resolution);
             PlayerPrefs.SetInt("sz.quality", quality);
             PlayerPrefs.SetInt("sz.cap", cap);

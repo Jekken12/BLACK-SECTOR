@@ -19,6 +19,7 @@ namespace StrikeZone
         }
         RawImage backing, tactical;
         readonly Text[] markers = new Text[DuelFrame.MaxPlayers];
+        readonly Text[] supplies = new Text[5];
         float refreshAt;
 
         public static void Attach(StrikeZoneGame game)
@@ -45,7 +46,9 @@ namespace StrikeZone
             winner = Caption("",new(25,-228),new(650,25),new(0,0),19,Color.white);
             for (int i = 0; i < standings.Length; i++)
                 standings[i] = Caption("",new(25,0),new(620,24),new(0,0),19,Color.white);
-            tactical = Panel("Vista táctica",new(.27f,.18f),new(.73f,.81f),new(.037f,.055f,.053f,.92f));
+            tactical = Panel("Minimapa",new(1,0),new(1,0),Color.white);
+            tactical.rectTransform.pivot = new Vector2(1,0);
+            tactical.rectTransform.anchoredPosition = new Vector2(-28,111);
             tactical.enabled = false;
             for (int i = 0; i < feed.Length; i++)
             {
@@ -71,6 +74,14 @@ namespace StrikeZone
                 markers[i].supportRichText = false;
                 markers[i].enabled = false;
             }
+            for (int i = 0; i < supplies.Length; i++)
+            {
+                var glyph = Caption(SupplyPoints.Health(i) ? "+" : "M",Vector2.zero,new(20,20),new(.5f,.5f),16,SupplyPoints.ColorFor(i));
+                glyph.transform.SetParent(tactical.transform,false);
+                glyph.alignment = TextAnchor.MiddleCenter;
+                glyph.enabled = false;
+                supplies[i] = glyph;
+            }
         }
 
         void LateUpdate()
@@ -88,22 +99,7 @@ namespace StrikeZone
             foreach (var row in standings) row.enabled = false;
             DrawFeed(frame, show && !summary);
             backing.enabled = summary || game.Presentation?.VisualReady != true;
-            tactical.enabled = show && !summary && observer?.Tactical == true;
-            for (int i = 0; i < markers.Length; i++)
-            {
-                var player = frame.players[i];
-                var marker = markers[i];
-                marker.enabled = tactical.enabled && player.connected && !player.spectator && player.fighter.spawn > 0;
-                if (!marker.enabled) continue;
-                var bounds = observer.Bounds;
-                var at = player.fighter.position;
-                marker.rectTransform.anchorMin = marker.rectTransform.anchorMax = new Vector2(
-                    Mathf.InverseLerp(bounds.min.x,bounds.max.x,at.x),Mathf.InverseLerp(bounds.min.z,bounds.max.z,at.z));
-                marker.rectTransform.pivot = new Vector2(.02f,.5f);
-                marker.rectTransform.anchoredPosition = Vector2.zero;
-                marker.text = "◆  " + OperatorPalette.Alias(frame,i);
-                marker.color = OperatorPalette.ForSlot(i);
-            }
+            DrawMap(frame,show && !summary && game.Options.minimap && game.Presentation?.VisualReady == true);
             if (!show) return;
             int[] order = frame.Ranked();
             int target = observer?.Target ?? -1;
@@ -135,6 +131,42 @@ namespace StrikeZone
                 row.rectTransform.anchoredPosition = new Vector2(25, 23 + (count - 1 - i) * 24);
                 row.color = OperatorPalette.ForSlot(slot);
                 row.text = $"{frame.Position(slot,order):00}    {OperatorPalette.Alias(frame,slot)}    {fighter.kills} / {fighter.deaths}";
+            }
+        }
+
+        void DrawMap(DuelFrame frame, bool visible)
+        {
+            tactical.enabled = visible;
+            var map = visible ? game.Presentation.Map : null;
+            if (visible)
+            {
+                tactical.texture = map.Floor;
+                tactical.rectTransform.sizeDelta = map.Fit(new Vector2(310,223));
+            }
+            for (int i = 0; i < supplies.Length; i++)
+            {
+                var glyph = supplies[i];
+                glyph.enabled = visible && i < map.Supplies.Length && SupplyPoints.Available(frame.pickups,i);
+                if (!glyph.enabled) continue;
+                var point = map.Project(map.Supplies[i]);
+                glyph.rectTransform.anchorMin = glyph.rectTransform.anchorMax = point;
+                glyph.rectTransform.anchoredPosition = new Vector2(0,SupplyPoints.Health(i) ? 7 : -7);
+            }
+            for (int slot = 0; slot < markers.Length; slot++)
+            {
+                var marker = markers[slot];
+                marker.enabled = visible && TacticalMap.ShowPlayer(frame,slot,-1,true);
+                if (!marker.enabled) continue;
+                var point = map.Project(frame.Fighter(slot).position);
+                bool labelLeft = point.x > .52f;
+                marker.rectTransform.anchorMin = marker.rectTransform.anchorMax = point;
+                marker.rectTransform.pivot = new Vector2(labelLeft ? 1 : 0,.5f);
+                marker.rectTransform.anchoredPosition = Vector2.zero;
+                marker.alignment = labelLeft ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
+                string alias = OperatorPalette.Alias(frame,slot);
+                marker.text = labelLeft ? alias + "  ◆" : "◆  " + alias;
+                marker.color = OperatorPalette.ForSlot(slot);
+                marker.horizontalOverflow = HorizontalWrapMode.Overflow;
             }
         }
 

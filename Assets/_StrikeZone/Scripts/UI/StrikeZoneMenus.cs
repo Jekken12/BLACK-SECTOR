@@ -193,6 +193,7 @@ namespace StrikeZone
             opt.bloom = GUILayout.Toggle(opt.bloom,"Bloom",toggle);
             opt.postProcessing = GUILayout.Toggle(opt.postProcessing,"Postprocesamiento",toggle);
             opt.reducedMotion = GUILayout.Toggle(opt.reducedMotion,"Reducir animaciones de interfaz",toggle);
+            opt.minimap = GUILayout.Toggle(opt.minimap,"Mostrar minimapa",toggle);
             GUILayout.Space(12);
             GUILayout.Label("Jugabilidad", label);
             opt.sensitivity = Slider("Sensibilidad", opt.sensitivity, .03f, .45f);
