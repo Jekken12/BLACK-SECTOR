@@ -6,6 +6,7 @@
 | `Assets/ExternalAssets/BlackSector/MenuBackground.png` | Fondo alternativo para distribución | Imagen original generada para este proyecto con la herramienta integrada imagegen. Sin cargar el wallpaper del usuario como entrada. 1672 × 941. |
 | Factory, contenedores, decoración, materiales y sondas | Desarrollo interno | Escena de Simple FPS. Los autores de los assets figuran en los términos del ejemplo. |
 | Operador, brazos, armas y clips de animación | Desarrollo interno | Adventure Character, Animated Hands with Weapons Pack y paquetes de MoCap Online. Permisos independientes pendientes. |
+| Botiquín de Exhibition Final | Desarrollo interno | Malla y materiales de Factory Interior usados por el botiquín de Simple FPS. La presentación original de Strike Zone controla el estado del recurso. |
 | Sonidos, impactos y efectos | Desarrollo interno | Colección del ejemplo y mezcla de audio del proyecto. Los efectos y sonidos de terceros conservan sus restricciones. |
 | Barlow Bold | Tipografía de desarrollo | Fuente de Jeremy Tribby bajo OFL 1.1 según Photon. La herramienta evita copiarla al build de distribución si falta el aviso Barlow-OFL.txt. |
 

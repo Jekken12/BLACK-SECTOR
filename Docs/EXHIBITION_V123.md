@@ -32,7 +32,7 @@ Edit Mode pasó 38 de 38. Play Mode pasó 33 de 34 y verificó coordenadas, disp
 
 ## Fase 5 · Vista dual
 
-El anfitrión espectador comienza con los dos primeros combatientes por orden de plaza. Cada mitad mantiene su propia selección y perspectiva durante la ronda. La reaparición actualiza la posición y el arma de la cámara correspondiente. Si un combatiente sale, la mitad busca otra plaza disponible. Una selección explícita permite apuntar ambas cámaras al mismo combatiente.
+El anfitrión espectador comienza con los dos primeros combatientes por orden de plaza, ambos en primera persona. Cada mitad mantiene su propia selección y perspectiva durante la ronda. La reaparición actualiza la posición y el arma de la cámara correspondiente. Si un combatiente sale, la mitad busca otra plaza disponible. Una selección explícita permite apuntar ambas cámaras al mismo combatiente.
 
 Los dos viewports comparten escena, avatares, simulación y efectos. Cada primera persona excluye del render su propio avatar y los brazos de la otra cámara. La vista derecha conserva sus datos y animaciones de arma. El AudioListener sigue la vista izquierda. El HUD de cada mitad muestra alias, plaza, perspectiva, salud, arma, munición, bajas y muertes. La proyección envía las dos mitades y sus rótulos a la salida 2. «Ver en ventana principal» devuelve allí el vídeo y libera la salida de proyección.
 
@@ -49,3 +49,37 @@ Los dos viewports comparten escena, avatares, simulación y efectos. Cada primer
 En el panel de ambos modos de espectador también se puede cambiar el combatiente y la perspectiva de cada mitad. Si la proyección está activa, el panel sigue disponible en la ventana principal.
 
 Edit Mode pasó 38 de 38 y Play Mode 34 de 35. La prueba de cámaras verificó las armas independientes, las máscaras, la salida de pantalla, un disparo por fuente, la muerte, la reaparición y la salida de un combatiente. Dos clientes UDP loopback comprobaron el invitado sin servidor de cuentas, el único AudioListener activo y una nueva ronda con Vista dual. El fallo de visibilidad al equipar la pistola coincide con la línea base. Registros `Logs/V123/Phase5VerifiedFinal-*`.
+
+## Commits locales
+
+| Fase | Commit |
+| --- | --- |
+| Controles | `fcbe58d` |
+| Diferenciación de jugadores | `72aab06` |
+| Suministros | `8dcb5ec` |
+| Minimapa | `545a1c7` |
+| Vista dual | `f3e8ba6` |
+
+## Servidor de cuentas
+
+Pasaron las 14 comprobaciones de almacenamiento y sesiones con WinSQLite. La integración HTTPS también pasó el registro, login, roles, invitados, concurrencia, límite, reinicio y revocación. Python 3.13 rechazó al principio el certificado de prueba por falta de identificador de autoridad. El segundo pase usó la CA de prueba de confianza con el modo de compatibilidad de OpenSSL. Registros `Logs/V123/StorageTests.log`, `ExhibitionApiDiagnostic.log` y `ExhibitionApiCompat.log`.
+
+## Compilación interna para Windows
+
+`Builds/Development/BlackSector-v1.2.3/BlackSector.exe` se generó en Unity 6000.6.4f1 con el método del menú **Tools → Strike Zone → Build Development Windows**. Ambos binarios tienen encabezados PE x64 y el jugador contiene los metadatos IL2CPP. El arranque inicializó Direct3D 11 y Boot. Los registros son `Logs/V123/V123-WindowsBuild.log` y `Logs/V123/V123-WindowsPlayer.log`.
+
+El inventario incluye Boot, Arena_Industrial, TrainingGround, el wallpaper, el botiquín, el operador, los brazos y las armas originales. Los metadatos compilados contienen la paleta, los suministros, el minimapa y el director del espectador. El perfil de red interno sigue en protocolo 25 y Photon en Sudamérica. Las escenas, Factory, el wallpaper y la configuración local de Photon coinciden por hash con el respaldo. Los archivos de compilaciones anteriores, incluidos los ZIP y RAR protegidos, conservaron sus hashes.
+
+El SHA-256 de `GameAssembly.dll` es `1809E350C453CCC2DB283525EB52570A6CDC5ECEEC2709E0C83D72BBC3EB6866`. El inventario y las sumas del jugador están en `Logs/V123/V123-DevelopmentAssets.txt` y `Logs/V123/V123-PlayerSHA256.csv`. La compilación usa recursos autorizados para desarrollo interno bajo los términos del ejemplo. Para exposición pública y distribución se requieren las licencias aplicables. [Licencias e inventario](ASSET_LICENSES.md)
+
+## Photon Sudamérica
+
+La prueba de dos peers en el mismo Editor creó la sala pública, la encontró por búsqueda y estableció la conexión directa. El cliente agotó el tiempo de espera antes de recibir la primera instantánea. El SDK señaló que el modo de múltiples peers del Editor requiere una escena en los argumentos de inicio. Registros `Logs/V123/CloudSA-PlayMode.log` y `CloudSA-PlayMode.xml`.
+
+En tres procesos separados, la primera carga de Industrial Sector en frío produjo una pausa de unos 10,8 s en el despacho de red del anfitrión. Ambas conexiones directas agotaron su tiempo de espera. El reintento con la presentación preparada en el Editor pasó **3 de 3** pruebas. Un cliente encontró la sala pública y el otro entró por código. Ambos recibieron el estado de combate con los cinco suministros disponibles. El anfitrión invitado mostró dos combatientes distintos, dos viewports y un AudioListener activo. Registros `Logs/V123/CloudProcesses/Run-20261209-003755` y `Logs/V123/CloudProcesses/Run-20261209-004207`.
+
+## Aceptación física pendiente
+
+- Con un escritorio extendido y HDMI, comprobar la salida 2, ambas perspectivas, la legibilidad en televisión y el retorno a la ventana principal. En esta sesión Windows detectó una pantalla.
+- En el jugador gráfico, comprobar los controles con teclado y ratón en las cuatro resoluciones y confirmar la apariencia al equipar la pistola.
+- Repetir LAN y Online con copias del ejecutable en PCs separados, incluida la primera carga de la arena. Comprobar la vista administrativa con la cuenta real de exposición.

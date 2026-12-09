@@ -37,7 +37,7 @@ namespace StrikeZone.Editor
             InternalArtBake.Prepare();
             PlayerSettings.productName = Product;
             PlayerSettings.companyName = "StrikeZone";
-            PlayerSettings.bundleVersion = "1.2.2";
+            PlayerSettings.bundleVersion = "1.2.3";
             PlayerSettings.defaultScreenWidth = 1280;
             PlayerSettings.defaultScreenHeight = 720;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;

@@ -6,7 +6,7 @@ Usa Unity 6000.6.4f1 desde Unity Hub en la sesión autorizada. El módulo Window
 
 1. Abre este proyecto y espera a que Unity importe los recursos.
 2. Usa **Tools → Strike Zone → Build Development Windows** para pruebas internas. El comando ejecuta la preparación de las escenas y recursos, valida Photon y compila Windows x64 con IL2CPP.
-3. Abre `Builds/Development/BlackSector-v1.2.2/BlackSector.exe` y usa en ambos equipos una copia de esa misma compilación. La edición estable está en la carpeta `BlackSector-v1.2.0`. [Actualización 1.2.2 y restauración](GAMEPLAY_V122.md)
+3. Abre `Builds/Development/BlackSector-v1.2.3/BlackSector.exe` y usa en ambos equipos una copia de esa misma compilación. Las ediciones anteriores se conservan en sus carpetas. [Exhibition Final 1.2.3](EXHIBITION_V123.md) · [Actualización 1.2.2 y restauración](GAMEPLAY_V122.md)
 4. Si abriste Build Profiles, vuelve al comando de Strike Zone. La compilación de Boot necesita el recurso que prepara el comando y que determina el perfil de red.
 5. Usa **Build Distribution Windows** cuando se complete la autorización de assets. Ruta esperada `Builds/Windows/BlackSector/BlackSector.exe`. Entrega la carpeta completa con UnityPlayer.dll, BlackSector_Data y los demás archivos.
 6. Antes de compartir, prueba la compilación en otro PC y revisa el inventario de dependencias que se guarda en Logs.
