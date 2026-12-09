@@ -195,7 +195,7 @@ namespace StrikeZone
                 case GamePage.Admin:
                 case GamePage.SpectatorRoom:
                     if (!game.Spectating) game.Navigate(GamePage.Menu);
-                    else if (game.CanManageSpectatorRoom) ViewSpectatorMatch();
+                    else if (game.CanManageSpectatorRoom && !game.Projecting) ViewSpectatorMatch();
                     break;
                 case GamePage.Results:
                     if (game.Lan.Active) ReturnToLobby();

@@ -9,6 +9,8 @@ namespace StrikeZone
         Canvas canvas;
         Text header, status, identity, winner;
         readonly Text[] standings = new Text[DuelFrame.MaxPlayers];
+        readonly RawImage[] cameraCards = new RawImage[2];
+        readonly Text[] cameraNames = new Text[2], cameraStats = new Text[2];
         readonly TextGenerator feedNames = new();
         readonly FeedRow[] feed = new FeedRow[KillFeedLayout.Rows];
 
@@ -46,6 +48,16 @@ namespace StrikeZone
             winner = Caption("",new(25,-228),new(650,25),new(0,0),19,Color.white);
             for (int i = 0; i < standings.Length; i++)
                 standings[i] = Caption("",new(25,0),new(620,24),new(0,0),19,Color.white);
+            for (int i = 0; i < cameraCards.Length; i++)
+            {
+                var card = Panel("Combatiente",new(i * .5f,0),new((i + 1) * .5f,0),new(.032f,.043f,.044f,.91f));
+                card.rectTransform.offsetMin = new Vector2(24,23);
+                card.rectTransform.offsetMax = new Vector2(-24,101);
+                cameraNames[i] = CardLine(card,21,-5);
+                cameraStats[i] = CardLine(card,18,-40);
+                cameraCards[i] = card;
+                card.gameObject.SetActive(false);
+            }
             tactical = Panel("Minimapa",new(1,0),new(1,0),Color.white);
             tactical.rectTransform.pivot = new Vector2(1,0);
             tactical.rectTransform.anchoredPosition = new Vector2(-28,111);
@@ -99,6 +111,8 @@ namespace StrikeZone
             foreach (var row in standings) row.enabled = false;
             DrawFeed(frame, show && !summary);
             backing.enabled = summary || game.Presentation?.VisualReady != true;
+            bool dual = show && !summary && observer?.Dual == true && game.Presentation?.VisualReady == true;
+            DrawCameraCards(frame,observer,dual);
             DrawMap(frame,show && !summary && game.Options.minimap && game.Presentation?.VisualReady == true);
             if (!show) return;
             int[] order = frame.Ranked();
@@ -108,7 +122,7 @@ namespace StrikeZone
                 frame.phase == MatchPhase.Finished ? "PARTIDA FINALIZADA" :
                 frame.phase == MatchPhase.Countdown ? $"COMIENZA EN {Mathf.CeilToInt(frame.remaining)}" :
                 $"{(int)frame.remaining / 60:00}:{(int)frame.remaining % 60:00}");
-            if (target >= 0 && !summary)
+            if (target >= 0 && !summary && !dual)
             {
                 var fighter = frame.Fighter(target);
                 var ammo = $"   {fighter.magazine}/{fighter.reserve}";
@@ -128,9 +142,36 @@ namespace StrikeZone
                 var fighter = frame.Fighter(slot);
                 var row = standings[i];
                 row.enabled = true;
-                row.rectTransform.anchoredPosition = new Vector2(25, 23 + (count - 1 - i) * 24);
+                row.rectTransform.anchoredPosition = new Vector2(25,(dual ? 112 : 23) + (count - 1 - i) * 24);
                 row.color = OperatorPalette.ForSlot(slot);
                 row.text = $"{frame.Position(slot,order):00}    {OperatorPalette.Alias(frame,slot)}    {fighter.kills} / {fighter.deaths}";
+            }
+        }
+
+        Text CardLine(RawImage card, int size, float y)
+        {
+            var line = Caption("",Vector2.zero,Vector2.zero,new(0,1),size,Color.white);
+            var rect = line.rectTransform;
+            rect.SetParent(card.transform,false);
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(13,y - 31);
+            rect.offsetMax = new Vector2(-13,y);
+            return line;
+        }
+
+        void DrawCameraCards(DuelFrame frame,SpectatorDirector observer,bool visible)
+        {
+            for (int i = 0; i < cameraCards.Length; i++)
+            {
+                cameraCards[i].gameObject.SetActive(visible);
+                if (!visible) continue;
+                var side = (SpectatorDirector.Side)i;
+                int slot = observer.TargetFor(side);
+                string alias = slot >= 0 ? OperatorPalette.Alias(frame,slot) : "Sin combatiente";
+                string perspective = observer.FirstPerson(side) ? "Primera persona" : "Tercera persona";
+                cameraNames[i].color = OperatorPalette.ForSlot(slot);
+                cameraNames[i].text = alias + "   ·   " + perspective;
+                cameraStats[i].text = slot >= 0 ? SpectatorDirector.CombatStats(frame.Fighter(slot),game.weapons) : "";
             }
         }
 

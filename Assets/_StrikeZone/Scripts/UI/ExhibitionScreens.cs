@@ -8,7 +8,7 @@ namespace StrikeZone
     {
         ExhibitionStatus adminStatus;
         ExhibitionUsers adminUsers;
-        Vector2 userScroll;
+        Vector2 userScroll, adminScroll;
         string guestAlias = "";
 
         void OnSignedIn(string error)
@@ -67,6 +67,7 @@ namespace StrikeZone
                 }
                 return;
             }
+            adminScroll = GUILayout.BeginScrollView(adminScroll,GUILayout.Height(365));
             if (adminStatus != null)
             {
                 Detail($"{adminStatus.servidor}    /    SQLite {adminStatus.sqlite}");
@@ -106,6 +107,7 @@ namespace StrikeZone
                 if (Directory.Exists(directory)) Application.OpenURL(new Uri(directory).AbsoluteUri);
                 else game.Message = "La base está en el equipo que ejecuta el servidor.";
             }
+            GUILayout.EndScrollView();
             if (Button("Volver al menú")) { if (match != null) game.Leave(false); else game.Navigate(GamePage.Menu); }
         }
 
@@ -149,7 +151,12 @@ namespace StrikeZone
         {
             Row(() =>
             {
-                if (Button(match.phase == MatchPhase.Lobby ? "Sala" : "Ver partida", true)) ViewSpectatorMatch();
+                string view = match.phase == MatchPhase.Lobby ? "Sala" : game.Projecting ? "Ver en ventana principal" : "Ver partida";
+                if (Button(view, true))
+                {
+                    if (match.InArena && game.Projecting) game.ToggleProjection();
+                    ViewSpectatorMatch();
+                }
                 if (Button("Nueva ronda", false, match.phase != MatchPhase.Lobby)) game.AdminNextRound();
             });
             Row(() =>
@@ -160,15 +167,29 @@ namespace StrikeZone
             if (game.Observer is not { } observer) return;
             Row(() =>
             {
-                if (Button("Primera")) observer.Mode = SpectatorDirector.View.FirstPerson;
-                if (Button("Tercera")) observer.Mode = SpectatorDirector.View.ThirdPerson;
-                if (Button("Libre")) observer.Mode = SpectatorDirector.View.FreeCamera;
-                if (Button("Cenital")) observer.Mode = SpectatorDirector.View.Tactical;
-                if (Button("Auto")) observer.Mode = SpectatorDirector.View.Automatic;
+                if (Button("Vista dual",observer.Dual)) observer.Mode = SpectatorDirector.View.Dual;
+                if (Button("Cámara libre",observer.Free)) observer.Mode = SpectatorDirector.View.FreeCamera;
+                if (Button("Cenital",observer.Tactical)) observer.Mode = SpectatorDirector.View.Tactical;
+                if (Button("Automática",observer.Mode == SpectatorDirector.View.Automatic)) observer.Mode = SpectatorDirector.View.Automatic;
             });
-            var targets = Array.FindAll(match.Ranked(), slot => match.players[slot].connected);
-            if (targets.Length > 0 && Button("Seguir · " + (observer.Target >= 0 ? match.players[observer.Target].name : "Elegir")))
-                observer.Target = targets[(Array.IndexOf(targets, observer.Target) + 1) % targets.Length];
+            if (!observer.Dual) return;
+            Row(() =>
+            {
+                DrawObserverSide(SpectatorDirector.Side.Left,"Izquierda");
+                DrawObserverSide(SpectatorDirector.Side.Right,"Derecha");
+            });
+
+            void DrawObserverSide(SpectatorDirector.Side side,string title)
+            {
+                GUILayout.BeginVertical(GUILayout.Width(266));
+                Detail(title);
+                int target = observer.TargetFor(side);
+                if (Button(target >= 0 ? OperatorPalette.Alias(match,target) + "  ›" : "Elegir combatiente"))
+                    observer.Cycle(match,side,1);
+                if (Button(observer.FirstPerson(side) ? "Primera persona  ↔" : "Tercera persona  ↔"))
+                    observer.TogglePerspective(side);
+                GUILayout.EndVertical();
+            }
         }
 
         void ViewSpectatorMatch()

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using NUnit.Framework;
@@ -66,16 +67,40 @@ namespace StrikeZone.Tests
                 Assert.That(game.Frame.first.spawn, Is.Zero);
                 Assert.That(game.Frame.first.health, Is.Zero);
                 Assert.That(game.Frame.first.shots, Is.Zero);
-                game.Observer.Mode = SpectatorDirector.View.ThirdPerson;
-                game.Observer.Target = second.LocalSlot;
+                var director = game.Observer;
+                Assert.That(director.Dual, Is.True);
+                Assert.That(director.Target, Is.EqualTo(Math.Min(first.LocalSlot,second.LocalSlot)));
+                Assert.That(director.RightTarget, Is.EqualTo(Math.Max(first.LocalSlot,second.LocalSlot)));
+                var cameras = Object.FindObjectsByType<Camera>();
+                var left = cameras.Single(camera => camera.enabled && camera.rect == new Rect(0,0,.5f,1));
+                var right = cameras.Single(camera => camera.enabled && camera.rect == new Rect(.5f,0,.5f,1));
+                Assert.That(left.targetDisplay, Is.EqualTo(0));
+                Assert.That(right.targetDisplay, Is.EqualTo(0));
+                Assert.That(Object.FindObjectsByType<AudioListener>().Count(listener => listener.isActiveAndEnabled), Is.EqualTo(1));
+                director.TogglePerspective(SpectatorDirector.Side.Right);
                 yield return null;
-                yield return WaitFor(() => game.Observer.Target == second.LocalSlot);
+                Assert.That(director.LeftFirst && !director.RightFirst, Is.True);
+                Assert.That(right.GetComponentInChildren<AnimatedRig>(true).gameObject.activeInHierarchy, Is.False);
+                int leftTarget = director.Target;
+                director.Cycle(game.Frame,SpectatorDirector.Side.Left,1);
+                Assert.That(director.Target, Is.EqualTo(director.RightTarget));
+                director.Cycle(game.Frame,SpectatorDirector.Side.Left,1);
+                Assert.That(director.Target, Is.EqualTo(leftTarget));
+                director.Mode = SpectatorDirector.View.FreeCamera;
+                yield return null;
+                Assert.That(right.enabled, Is.False);
+                Assert.That(left.rect, Is.EqualTo(new Rect(0,0,1,1)));
+                director.Mode = SpectatorDirector.View.Dual;
+                yield return null;
+                Assert.That(right.enabled, Is.True);
                 Assert.That(game.Access.Busy, Is.False);
 
                 game.AdminNextRound();
                 yield return WaitFor(() => game.Frame?.phase == MatchPhase.Lobby && game.CanStart);
                 game.StartMatch();
                 Assert.That(game.Frame.match, Is.Not.EqualTo(round));
+                yield return WaitFor(() => game.Frame.InCombat && game.Observer is { Dual: true, RightTarget: >= 0 });
+                Assert.That(game.Observer.Target, Is.Not.EqualTo(game.Observer.RightTarget));
                 Assert.That(game.Lan.Active, Is.True);
             }
             finally

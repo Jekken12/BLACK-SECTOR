@@ -15,9 +15,9 @@ TagManager:
   - PlayerKCC
   - FirstPersonView
   - Pickup
-  - 
-  - 
-  - 
+  - SpectatorViewRight
+  - SpectatorAvatarLeft
+  - SpectatorAvatarRight
   - 
   - 
   - 

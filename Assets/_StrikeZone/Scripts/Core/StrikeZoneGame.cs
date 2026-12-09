@@ -202,6 +202,7 @@ namespace StrikeZone
                     spectator.Update(frame,arena.playerCamera,Page == GamePage.Arena && Application.isFocused,Time.unscaledDeltaTime);
                     var target = frame.Fighter(spectator.Target);
                     if (spectator.Target >= 0) presentation.Render(frame,spectator.Target,target.yaw,target.pitch,Options,Time.unscaledDeltaTime,spectator);
+                    else presentation.HideViews();
                     ApplyCursor();
                 }
                 else presentation.Render(frame,Slot,input.yaw,input.pitch,Options,Time.unscaledDeltaTime);

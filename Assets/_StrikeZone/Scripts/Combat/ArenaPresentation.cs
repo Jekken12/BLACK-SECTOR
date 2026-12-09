@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace StrikeZone
 {
@@ -17,20 +18,54 @@ namespace StrikeZone
             public float deathAt;
             public Vector3 corpsePosition;
             public Quaternion corpseRotation;
+            public Renderer[] renderers;
+            public int[] originalLayers;
+            int hiddenLayer = -1;
+
+            public void HideFrom(int layer)
+            {
+                if (hiddenLayer == layer) return;
+                if (renderers == null)
+                {
+                    renderers = root.GetComponentsInChildren<Renderer>(true);
+                    originalLayers = Array.ConvertAll(renderers,renderer => renderer.gameObject.layer);
+                }
+                hiddenLayer = layer;
+                for (int i = 0; i < renderers.Length; i++)
+                    renderers[i].gameObject.layer = layer >= 0 ? layer : originalLayers[i];
+            }
         }
 
+        sealed class CameraRig
+        {
+            public Camera camera;
+            public Transform root;
+            public AnimatedRig arms;
+            public readonly GameObject[] held = new GameObject[WeaponSpec.Count];
+            public FighterFrame previous;
+            public int slot = -1;
+            public bool first;
+            public Vector3 feet;
+            public float eyeHeight = 1.58f, recoil, stride;
+        }
+
+        static readonly Rect FullView = new(0,0,1,1), LeftView = new(0,0,.5f,1), RightView = new(.5f,0,.5f,1);
+        static readonly int FirstViewLayer = LayerMask.NameToLayer("FirstPersonView"),
+            RightViewLayer = LayerMask.NameToLayer("SpectatorViewRight"),
+            LeftAvatarLayer = LayerMask.NameToLayer("SpectatorAvatarLeft"),
+            RightAvatarLayer = LayerMask.NameToLayer("SpectatorAvatarRight");
         readonly ArenaLayout arena;
         readonly WeaponSpec[] specs;
         readonly Avatar[] avatars = new Avatar[DuelFrame.MaxPlayers];
-        readonly Transform view;
-        readonly GameObject[] held = new GameObject[WeaponSpec.Count];
+        readonly CameraRig primary;
+        CameraRig secondary;
+        readonly int worldMask;
         readonly AudioSource localAudio, localFire, localWeapon, ambience;
         public WeaponAudio WeaponAudio { get; }
         public AudioSource LocalWeaponEffects => localWeapon;
         public AudioSource LocalWeaponAttack => localFire;
         readonly int[] presentedShots = new int[DuelFrame.MaxPlayers];
         readonly AudioClip tap, hurt, step, pickup, elimination, tick, start, jump;
-        readonly AnimatedRig firstPerson;
         readonly OperatorVisual art;
         readonly ArenaLighting lighting;
         TacticalMap tacticalMap;
@@ -41,7 +76,7 @@ namespace StrikeZone
         readonly Material[] weaponMaterials = new Material[WeaponSpec.Count];
         readonly Material supplySign;
         readonly Light directional;
-        float eyeHeight = 1.58f, recoil, stride, nextStep;
+        float nextStep;
         int countdown = -1;
         public float HitUntil { get; private set; }
         public float HeadshotUntil { get; private set; }
@@ -59,6 +94,7 @@ namespace StrikeZone
             directional = Array.Find(arena.GetComponentsInChildren<Light>(), light => light.type == LightType.Directional);
             var camera = arena.playerCamera;
             camera.enabled = false;
+            worldMask = camera.cullingMask & ~(LayerBit(FirstViewLayer) | LayerBit(RightViewLayer));
             lighting = new ArenaLighting(camera);
             localAudio = camera.gameObject.AddComponent<AudioSource>();
             localAudio.playOnAwake = false;
@@ -87,31 +123,46 @@ namespace StrikeZone
             tick = Tone("Cuenta regresiva", .12f, 470, .015f);
             start = Tone("Inicio", .26f, 880, .05f);
 
-            view = Child(camera.transform, "Brazos y arma");
-            int viewLayer = LayerMask.NameToLayer("FirstPersonView");
-            if (viewLayer >= 0) camera.cullingMask |= 1 << viewLayer;
-            if (art != null)
-            {
-                firstPerson = UnityEngine.Object.Instantiate(art.arms, view, false).GetComponent<AnimatedRig>();
-                ApplyLayer(firstPerson.transform, viewLayer);
-                firstPerson.WarmAppearances();
-            }
-            else for (int i = 0; i < WeaponSpec.Count; i++)
-            {
-                var grip = Child(view, specs[i].title);
-                held[i] = grip.gameObject;
-                Limb(grip, "Guante derecho", new(.01f,-.035f,.02f), new(.12f,.13f,.32f), arena.dark, new(11,-9,0));
-                Limb(grip, "Guante izquierdo", new(-.12f,-.07f,.31f), new(.12f,.13f,.34f), arena.steel, new(-13,-28,0));
-                BuildWeapon(grip, i, true);
-                ApplyLayer(grip, viewLayer);
-            }
-
+            primary = BuildView(camera,FirstViewLayer);
             effects = new ShotEffects(arena.transform, art?.characterImpact, art?.impact);
             if (arena.pickupModels is { Length: > 0 })
             {
                 supplySign = ArenaLayout.MaterialFor(new Color(.91f, .96f, .93f));
                 for (int index = 0; index < arena.pickupModels.Length; index++) DecorateSupply(arena.pickupModels[index], index);
             }
+        }
+
+        CameraRig BuildView(Camera camera, int viewLayer)
+        {
+            var view = new CameraRig { camera = camera, root = Child(camera.transform,"Brazos y arma") };
+            if (art != null)
+            {
+                view.arms = UnityEngine.Object.Instantiate(art.arms, view.root, false).GetComponent<AnimatedRig>();
+                ApplyLayer(view.arms.transform, viewLayer);
+                view.arms.WarmAppearances();
+            }
+            else for (int i = 0; i < WeaponSpec.Count; i++)
+            {
+                var grip = Child(view.root, specs[i].title);
+                view.held[i] = grip.gameObject;
+                Limb(grip, "Guante derecho", new(.01f,-.035f,.02f), new(.12f,.13f,.32f), arena.dark, new(11,-9,0));
+                Limb(grip, "Guante izquierdo", new(-.12f,-.07f,.31f), new(.12f,.13f,.34f), arena.steel, new(-13,-28,0));
+                BuildWeapon(grip, i, true);
+                ApplyLayer(grip, viewLayer);
+            }
+
+            return view;
+        }
+
+        static int LayerBit(int layer) => layer < 0 ? 0 : 1 << layer;
+
+        CameraRig CreateSecondary()
+        {
+            var camera = Child(arena.transform,"Espectador · derecha").gameObject.AddComponent<Camera>();
+            camera.CopyFrom(primary.camera);
+            camera.enabled = false;
+            camera.depth = primary.camera.depth + 1;
+            return BuildView(camera,RightViewLayer);
         }
 
         void DecorateSupply(Transform root, int index)
@@ -201,11 +252,15 @@ namespace StrikeZone
         public void Render(DuelFrame state, int slot, float yaw, float pitch, GameOptions options, float delta,SpectatorDirector spectator = null)
         {
             TargetVisible = false;
-            bool firstView = spectator == null || spectator.First && state.Fighter(slot).health > 0;
+            bool dual = spectator?.Dual == true;
             float time = Time.unscaledTime;
             var local = state.Fighter(slot);
-            var camera = arena.playerCamera;
-            if (local.spawn == 0) return;
+            if (local.spawn == 0) { HideViews(); return; }
+            bool firstView = spectator == null || dual && spectator.LeftFirst && local.health > 0;
+            var camera = primary.camera;
+            camera.rect = dual ? LeftView : FullView;
+            camera.cullingMask = worldMask | (firstView ? LayerBit(FirstViewLayer) : 0);
+            if (dual && firstView) camera.cullingMask &= ~LayerBit(LeftAvatarLayer);
             lighting.Apply(options);
             ambience.volume = Mathf.MoveTowards(ambience.volume,options.ambience * .62f,delta * .29f);
             if (directional != null)
@@ -215,25 +270,27 @@ namespace StrikeZone
             }
 
             effects.Update(delta,options.effects);
-            bool switched = lastViewed != slot || showedFirst != firstView;
-            var old = switched || previous.spawn == 0 ? local : previous;
-            if (switched || old.spawn != local.spawn)
+            bool targetChanged = primary.slot != slot || primary.previous.spawn != local.spawn;
+            bool switched = primary.slot != slot || primary.first != firstView;
+            var old = switched || primary.previous.spawn == 0 ? local : primary.previous;
+            if (switched || targetChanged)
             {
-                recoil = 0;
+                primary.recoil = 0;
                 HitUntil = HeadshotUntil = HurtUntil = KillUntil = ShotUntil = 0;
             }
-            lastViewed = slot;
-            showedFirst = firstView;
+            primary.slot = slot;
+            primary.first = firstView;
             if (!firstView && avatars[slot] == null)
             {
                 avatars[slot] = BuildAvatar(slot);
                 avatars[slot].previous = local;
             }
-            if (firstView && local.shotEvent > old.shotEvent)
+            bool localShot = firstView && local.shotEvent > old.shotEvent;
+            if (localShot)
             {
                 PlayWeaponAttack(slot, local, localFire, options.effects, false);
-                Flash(slot, local);
-                recoil = Mathf.Min(4, recoil + specs[local.shotWeapon].recoil);
+                if (!dual) Flash(slot, local);
+                primary.recoil = Mathf.Min(4, primary.recoil + specs[local.shotWeapon].recoil);
                 ShotUntil = time + .11f;
             }
             if (firstView && local.hitEvent > old.hitEvent)
@@ -267,52 +324,25 @@ namespace StrikeZone
                 countdown = -1;
                 if (state.InCombat) localAudio.PlayOneShot(start, options.ui * .48f);
             }
-            previous = local;
-
             float blend = VisualReady ? 1 - Mathf.Exp(-delta * 22) : 1;
-            if (local.spawn != old.spawn || switched) cameraPosition = local.position;
-            cameraPosition = Vector3.Lerp(cameraPosition, local.position, blend);
-            eyeHeight = Mathf.Lerp(eyeHeight, local.health == 0 ? .58f : local.crouch ? .98f : 1.58f, blend);
-            stride += local.speed * delta * 2.8f;
-            float bob = state.InCombat && local.grounded && options.bob ? Mathf.Sin(stride) * .006f * local.speed : 0;
-            recoil = Mathf.MoveTowards(recoil, 0, delta * 12f);
-            if (firstView)
+            RenderView(primary,local,old,yaw,pitch,options,delta,blend,switched,targetChanged,state.InCombat,dual,spectator);
+            int rightSlot = dual ? spectator.RightTarget : -1;
+            bool rightFirst = dual && spectator.RightFirst && state.Fighter(rightSlot).health > 0;
+            if (dual) RenderSecondary(state,rightSlot,slot,rightFirst,options,delta,blend);
+            else if (secondary != null)
             {
-                camera.orthographic = false;
-                camera.transform.SetPositionAndRotation(cameraPosition + Vector3.up * (eyeHeight + bob), Quaternion.Euler(pitch - recoil, yaw, 0));
+                secondary.camera.enabled = false;
+                secondary.root.gameObject.SetActive(false);
+                secondary.slot = -1;
             }
-            else spectator.Place(camera,local,delta, spectator.First);
-            view.gameObject.SetActive(firstView);
             var equipped = specs[local.weapon];
-            float fov = local.aiming && firstView ? options.fov * .77f : options.fov;
-            camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, fov, blend);
-            if (!firstView || local.health == 0 || switched || local.weapon != old.weapon || old.spawn != local.spawn)
-                camera.fieldOfView = fov;
-            if (firstPerson != null)
-            {
-                firstPerson.gameObject.SetActive(firstView && local.health > 0);
-                if (firstPerson.gameObject.activeInHierarchy) firstPerson.UpdateFrame(local, old, delta);
-            }
-            else for (int i = 0; i < held.Length; i++) held[i].SetActive(i == local.weapon && local.health > 0);
-            var offset = firstPerson != null
-                ? (local.aiming ? new Vector3(-.085f,.025f,.045f) : Vector3.zero)
-                : (local.aiming ? new Vector3(.005f,-.18f,.29f) : new Vector3(.225f,-.235f,.31f));
-            offset.y += bob * options.sway;
-            offset.z -= recoil * .019f * options.sway;
-            if (firstPerson == null && local.reload > 0) offset.y -= .21f * Mathf.Sin(Mathf.PI * local.reload / specs[local.weapon].reload);
-            view.localPosition = Vector3.Lerp(view.localPosition, offset, blend);
-            view.localRotation = Quaternion.Euler(local.sprint ? 15 : 0, 0,
-                Mathf.Sin(stride) * local.speed * .2f * options.sway);
-
-            if (!VisualReady)
-            {
-                VisualReady = true;
-                camera.enabled = true;
-            }
+            VisualReady = true;
+            camera.enabled = true;
             for (int opponent = 0; opponent < avatars.Length; opponent++)
                 {
                     if (arena.training && opponent != DuelSimulation.PracticeSlot) continue;
-                    if (opponent == slot && firstView)
+                    bool primaryFirst = opponent == slot && firstView;
+                    if (primaryFirst && !dual)
                     {
                         if (avatars[opponent] != null)
                         {
@@ -332,9 +362,12 @@ namespace StrikeZone
                         continue;
                     }
                     avatars[opponent] ??= BuildAvatar(opponent);
-                    avatars[opponent].root.gameObject.SetActive(true);
-                    RenderAvatar(opponent,state.Fighter(opponent),blend,time,options.effects,delta);
+                    var avatar = avatars[opponent];
+                    avatar.HideFrom(primaryFirst ? LeftAvatarLayer : opponent == rightSlot && rightFirst ? RightAvatarLayer : -1);
+                    avatar.root.gameObject.SetActive(true);
+                    RenderAvatar(opponent,state.Fighter(opponent),blend,time,options.effects,delta,!primaryFirst);
                 }
+            if (dual && localShot) Flash(slot,local,true);
             PresentConfirmedImpacts(state, options.blood);
             if (spectator == null && state.InCombat && local.health > 0)
                 TargetVisible = CheckAim(camera.ViewportPointToRay(new Vector3(.5f, .5f)), state, slot, equipped.range);
@@ -346,6 +379,87 @@ namespace StrikeZone
                 model.localRotation = Quaternion.Euler(0, time * 42 + i * 26, 0);
                 model.localPosition = arena.pickupPositions[i] + Vector3.up * (Mathf.Sin(time * 2.6f + i) * .085f);
             }
+        }
+
+        public void HideViews()
+        {
+            if (primary.camera != null) primary.camera.enabled = false;
+            if (secondary?.camera != null) secondary.camera.enabled = false;
+        }
+
+        void RenderSecondary(DuelFrame state,int slot,int leftSlot,bool first,GameOptions options,float delta,float blend)
+        {
+            secondary ??= CreateSecondary();
+            var view = secondary;
+            var camera = view.camera;
+            camera.rect = RightView;
+            camera.targetDisplay = primary.camera.targetDisplay;
+            camera.enabled = true;
+            camera.clearFlags = slot >= 0 ? primary.camera.clearFlags : CameraClearFlags.SolidColor;
+            camera.backgroundColor = slot >= 0 ? primary.camera.backgroundColor : new Color(.025f,.039f,.043f);
+            camera.GetUniversalAdditionalCameraData().renderPostProcessing = slot >= 0 && options.postProcessing;
+            if (slot < 0)
+            {
+                camera.cullingMask = 0;
+                view.slot = -1;
+                view.root.gameObject.SetActive(false);
+                return;
+            }
+            camera.cullingMask = worldMask | (first ? LayerBit(RightViewLayer) : 0);
+            if (first) camera.cullingMask &= ~LayerBit(slot == leftSlot && primary.first ? LeftAvatarLayer : RightAvatarLayer);
+            var actor = state.Fighter(slot);
+            bool switched = view.slot != slot || view.first != first;
+            bool snap = view.slot != slot || actor.spawn != view.previous.spawn;
+            var old = switched || snap ? actor : view.previous;
+            if (switched || snap) view.recoil = 0;
+            if (first && actor.shotEvent > old.shotEvent) view.recoil = Mathf.Min(4, view.recoil + specs[actor.shotWeapon].recoil);
+            view.slot = slot;
+            view.first = first;
+            RenderView(view,actor,old,actor.yaw,actor.pitch,options,delta,blend,switched,snap,state.InCombat,true);
+        }
+
+        void RenderView(CameraRig view,FighterFrame actor,FighterFrame old,float yaw,float pitch,GameOptions options,
+            float delta,float blend,bool switched,bool snap,bool playing,bool split,SpectatorDirector director = null)
+        {
+            var camera = view.camera;
+            if (snap || switched) view.feet = actor.position;
+            view.feet = Vector3.Lerp(view.feet,actor.position,blend);
+            view.eyeHeight = Mathf.Lerp(view.eyeHeight, actor.health == 0 ? .58f : actor.crouch ? .98f : 1.58f, blend);
+            view.stride += actor.speed * delta * 2.8f;
+            float bob = playing && actor.grounded && options.bob ? Mathf.Sin(view.stride) * .006f * actor.speed : 0;
+            view.recoil = Mathf.MoveTowards(view.recoil,0,delta * 12f);
+            if (view.first)
+            {
+                camera.orthographic = false;
+                camera.transform.SetPositionAndRotation(view.feet + Vector3.up * (view.eyeHeight + bob),
+                    Quaternion.Euler(pitch - view.recoil,yaw,0));
+            }
+            else if (director != null) director.Place(camera,actor,delta,split && director.LeftFirst,snap);
+            else SpectatorDirector.PlaceThirdPerson(camera,actor,delta,split && (actor.health == 0),snap);
+
+            bool showArms = view.first && actor.health > 0;
+            view.root.gameObject.SetActive(view.first);
+            float fov = actor.aiming && view.first ? options.fov * .77f : options.fov;
+            // A half-width viewport keeps the horizontal framing of the original first-person rig.
+            if (split && view.first) fov = 2 * Mathf.Rad2Deg * Mathf.Atan(2 * Mathf.Tan(fov * Mathf.Deg2Rad * .5f));
+            camera.fieldOfView = !view.first || actor.health == 0 || switched || actor.weapon != old.weapon || snap
+                ? fov : Mathf.Lerp(camera.fieldOfView,fov,blend);
+            if (view.arms != null)
+            {
+                view.arms.gameObject.SetActive(showArms);
+                if (showArms) view.arms.UpdateFrame(actor,old,delta);
+            }
+            else for (int i = 0; i < view.held.Length; i++) view.held[i].SetActive(i == actor.weapon && showArms);
+            var offset = view.arms != null
+                ? actor.aiming ? new Vector3(-.085f,.025f,.045f) : Vector3.zero
+                : actor.aiming ? new Vector3(.005f,-.18f,.29f) : new Vector3(.225f,-.235f,.31f);
+            offset.y += bob * options.sway;
+            offset.z -= view.recoil * .019f * options.sway;
+            if (view.arms == null && actor.reload > 0)
+                offset.y -= .21f * Mathf.Sin(Mathf.PI * actor.reload / specs[actor.weapon].reload);
+            view.root.localPosition = Vector3.Lerp(view.root.localPosition,offset,blend);
+            view.root.localRotation = Quaternion.Euler(actor.sprint ? 15 : 0,0,Mathf.Sin(view.stride) * actor.speed * .2f * options.sway);
+            view.previous = actor;
         }
 
         void PresentConfirmedImpacts(DuelFrame state, bool blood)
@@ -380,11 +494,7 @@ namespace StrikeZone
             return target >= 0 && state.Fighter(target).protection <= 0;
         }
 
-        FighterFrame previous;
-        int lastViewed = -1;
-        bool showedFirst;
-        Vector3 cameraPosition;
-        void RenderAvatar(int index, FighterFrame frame, float blend, float time, float volume, float delta)
+        void RenderAvatar(int index, FighterFrame frame, float blend, float time, float volume, float delta, bool cues)
         {
             var actor = avatars[index];
             bool respawn = actor.previous.spawn != frame.spawn;
@@ -420,16 +530,16 @@ namespace StrikeZone
             if (actor.rig != null)
             {
                 bool fired = !respawn && frame.shotEvent > actor.previous.shotEvent;
-                if (fired) PlayWeaponAttack(index, frame, actor.fireAudio, volume, true);
+                if (fired && cues) PlayWeaponAttack(index, frame, actor.fireAudio, volume, true);
                 actor.rig.UpdateFrame(frame, actor.previous, delta);
-                if (fired) Flash(index, frame);
-                if (frame.health > 0) PlayHandling(frame, actor.previous, actor.weaponAudio, volume, true, respawn);
-                if (frame.grounded && frame.speed > 1.25f && time >= actor.nextStep)
+                if (fired && cues) Flash(index, frame);
+                if (cues && frame.health > 0) PlayHandling(frame, actor.previous, actor.weaponAudio, volume, true, respawn);
+                if (cues && frame.grounded && frame.speed > 1.25f && time >= actor.nextStep)
                 {
                     actor.nextStep = time + (frame.sprint ? .27f : .41f);
                     actor.audio.PlayOneShot(step, volume * .28f);
                 }
-                if (actor.previous.grounded && !frame.grounded && jump != null && frame.position.y > actor.previous.position.y)
+                if (cues && actor.previous.grounded && !frame.grounded && jump != null && frame.position.y > actor.previous.position.y)
                     actor.audio.PlayOneShot(jump, volume * .4f);
                 actor.previous = frame;
                 return;
@@ -444,11 +554,10 @@ namespace StrikeZone
             for (int i = 0; i < actor.weapons.Length; i++) actor.weapons[i].SetActive(i == frame.weapon);
             if (!respawn && frame.shotEvent > actor.previous.shotEvent)
             {
-                PlayWeaponAttack(index, frame, actor.fireAudio, volume, true);
-                Flash(index, frame);
+                if (cues) { PlayWeaponAttack(index, frame, actor.fireAudio, volume, true); Flash(index, frame); }
                 actor.rightArm.localRotation *= Quaternion.Euler(-8,0,0);
             }
-            if (frame.health > 0) PlayHandling(frame, actor.previous, actor.weaponAudio, volume, true, respawn);
+            if (cues && frame.health > 0) PlayHandling(frame, actor.previous, actor.weaponAudio, volume, true, respawn);
             actor.previous = frame;
         }
 
@@ -467,11 +576,11 @@ namespace StrikeZone
             WeaponAudio.Play(source, frame.shotWeapon, WeaponSound.Fire, effectsVolume, spatial);
         }
 
-        void Flash(int index, FighterFrame fighter)
+        void Flash(int index, FighterFrame fighter, bool body = false)
         {
             int weapon = fighter.shotWeapon;
             var muzzle = DuelSimulation.Eye(fighter) + Quaternion.Euler(fighter.pitch,fighter.yaw,0) * new Vector3(.16f,-.1f,.6f);
-            var rig = index == lastViewed && showedFirst ? firstPerson : avatars[index]?.rig;
+            var rig = !body && index == primary.slot && primary.first ? primary.arms : avatars[index]?.rig;
             if (rig != null && fighter.weapon == weapon && rig.muzzles[weapon] != null) muzzle = rig.muzzles[weapon].position;
             effects.Emit(muzzle,fighter);
         }
@@ -571,6 +680,9 @@ namespace StrikeZone
 
         public void Dispose()
         {
+            HideViews();
+            if (primary.camera != null) primary.camera.rect = FullView;
+            if (secondary?.camera != null) UnityEngine.Object.Destroy(secondary.camera.gameObject);
             lighting.Dispose();
             UnityEngine.Object.Destroy(localFire.gameObject);
             UnityEngine.Object.Destroy(localWeapon.gameObject);

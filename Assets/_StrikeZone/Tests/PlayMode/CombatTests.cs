@@ -481,6 +481,82 @@ namespace StrikeZone.Tests
 
 #if UNITY_EDITOR
         [UnityTest]
+        public IEnumerator DualCamerasKeepSeparateWeaponsAndAvatarsThroughRespawn()
+        {
+            Setup(false,out var state);
+            var arena = root.GetComponent<ArenaLayout>();
+            var left = new GameObject("Cámara izquierda").AddComponent<Camera>();
+            left.transform.SetParent(root.transform,false);
+            arena.playerCamera = left;
+            arena.pickupModels = new Transform[0];
+            if (Object.FindAnyObjectByType<AudioListener>() == null) root.AddComponent<AudioListener>();
+            var art = UnityEditor.AssetDatabase.LoadAssetAtPath<OperatorVisual>("Assets/_StrikeZone/Editor/InternalArt/OperatorVisual.asset");
+            Assert.That(art, Is.Not.Null);
+            using var presentation = new ArenaPresentation(arena,weapons,0,art);
+            var director = new SpectatorDirector(arena);
+            var options = new GameOptions { effects = 0, ui = 0, ambience = 0, postProcessing = false };
+            state.phase = MatchPhase.Playing;
+            state.players[0].fighter.weapon = WeaponSpec.Rifle;
+            state.players[1].fighter.weapon = WeaponSpec.Shotgun;
+            Draw();
+            var right = root.GetComponentsInChildren<Camera>().Single(camera => camera != left);
+            var leftRig = left.GetComponentInChildren<AnimatedRig>(true);
+            var rightRig = right.GetComponentInChildren<AnimatedRig>(true);
+            Assert.That(leftRig.carried[WeaponSpec.Rifle].activeInHierarchy, Is.True);
+            Assert.That(rightRig.carried[WeaponSpec.Shotgun].activeInHierarchy, Is.True);
+            Assert.That(leftRig.carried[WeaponSpec.Shotgun].activeInHierarchy, Is.False);
+            Assert.That(rightRig.carried[WeaponSpec.Rifle].activeInHierarchy, Is.False);
+            Assert.That(VisibleLayer(left,rightRig.gameObject.layer), Is.False);
+            Assert.That(VisibleLayer(right,leftRig.gameObject.layer), Is.False);
+            int leftAvatar = LayerMask.NameToLayer("SpectatorAvatarLeft"), rightAvatar = LayerMask.NameToLayer("SpectatorAvatarRight");
+            Assert.That(leftAvatar, Is.GreaterThanOrEqualTo(0));
+            Assert.That(rightAvatar, Is.GreaterThanOrEqualTo(0));
+            Assert.That(VisibleLayer(left,leftAvatar) || VisibleLayer(right,rightAvatar), Is.False);
+            Assert.That(VisibleLayer(left,rightAvatar) && VisibleLayer(right,leftAvatar), Is.True);
+            Assert.That(right.GetComponentsInChildren<AudioListener>(true), Is.Empty);
+            Assert.That(right.GetComponentsInChildren<AudioSource>(true), Is.Empty);
+            state.players[0].fighter.shotWeapon = WeaponSpec.Rifle;
+            state.players[1].fighter.shotWeapon = WeaponSpec.Shotgun;
+            state.players[0].fighter.shotEvent++;
+            state.players[1].fighter.shotEvent++;
+            Draw();
+            Draw();
+            Assert.That(presentation.WeaponAudio.Requests(WeaponSpec.Rifle,WeaponSound.Fire,false), Is.EqualTo(1));
+            Assert.That(presentation.WeaponAudio.Requests(WeaponSpec.Rifle,WeaponSound.Fire,true), Is.Zero);
+            Assert.That(presentation.WeaponAudio.Requests(WeaponSpec.Shotgun,WeaponSound.Fire,true), Is.EqualTo(1));
+            Assert.That(presentation.WeaponAudio.Requests(WeaponSpec.Shotgun,WeaponSound.Fire,false), Is.Zero);
+            left.targetDisplay = 1;
+            Draw();
+            Assert.That(right.targetDisplay, Is.EqualTo(1));
+            left.targetDisplay = 0;
+            state.players[1].fighter.health = 0;
+            state.players[1].fighter.respawn = 3;
+            Draw();
+            Assert.That(director.RightTarget, Is.EqualTo(1));
+            Assert.That(rightRig.gameObject.activeInHierarchy, Is.False);
+            state.players[1].fighter.health = 100;
+            state.players[1].fighter.spawn++;
+            state.players[1].fighter.position += Vector3.right * 6;
+            Draw();
+            Assert.That(rightRig.carried[WeaponSpec.Shotgun].activeInHierarchy, Is.True);
+            Assert.That(right.transform.position.x, Is.EqualTo(state.second.position.x).Within(.01f));
+            state.players[1].connected = false;
+            Draw();
+            Assert.That(director.RightTarget, Is.EqualTo(-1));
+            Assert.That(right.cullingMask, Is.Zero);
+            yield return null;
+
+            void Draw()
+            {
+                director.Update(state,left,false,.1f);
+                var fighter = state.Fighter(director.Target);
+                presentation.Render(state,director.Target,fighter.yaw,fighter.pitch,options,.1f,director);
+            }
+
+            static bool VisibleLayer(Camera camera,int layer) => (camera.cullingMask & (1 << layer)) != 0;
+        }
+
+        [UnityTest]
         public IEnumerator OriginalModelsRemainInViewWhenEquippingAndAiming()
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)

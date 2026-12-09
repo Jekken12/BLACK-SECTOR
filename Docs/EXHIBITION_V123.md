@@ -4,7 +4,7 @@
 
 El árbol estaba limpio en `5cbb09d`. Las ramas `feature/chaos-edition` y `feature/nuevas-mejoras` apuntaban al mismo commit. El trabajo pasó a `feature/nuevas-mejoras`. El respaldo `Backups/Exhibition123-20261208-234844` conserva Assets con sus GUID, los recursos internos locales, las configuraciones, el código, los documentos y el jugador v1.2.2 completo. `SHA256.txt` registra los hashes del ejecutable, el binario IL2CPP, el archivo de recursos y los ZIP conservados en su ubicación original.
 
-Unity 6000.6.4f1 ejecutó 36 de 36 pruebas de Edit Mode y 30 de 31 de Play Mode. `OriginalModelsRemainInViewWhenEquippingAndAiming` falló en la comprobación de la pistola, igual que en v1.2.2. Los XML y registros están en `Logs/V123/Baseline-*`.
+Unity 6000.6.4f1 ejecutó 36 de 36 pruebas de Edit Mode y 30 de 31 de Play Mode. `OriginalModelsRemainInViewWhenEquippingAndAiming` falló en la comprobación de visibilidad al equipar la pistola, antes de apuntar. Los XML y registros están en `Logs/V123/Baseline-*`.
 
 ## Fase 1 · Controles
 
@@ -29,3 +29,23 @@ Edit Mode pasó 38 de 38, con comprobaciones de disponibilidad y evento de recog
 El plano se genera una vez a partir de los límites y superficies transitables de la arena cargada. Industrial Sector y TrainingGround usan el mismo cálculo con sus posiciones reales. El HUD del combatiente muestra su posición, orientación y los recursos disponibles. El espectador y la proyección muestran los alias y colores de los combatientes. La opción «Mostrar minimapa» queda guardada en las preferencias.
 
 Edit Mode pasó 38 de 38. Play Mode pasó 33 de 34 y verificó coordenadas, disponibilidad de datos de suministros y visibilidad restringida de combatientes. El fallo de la pistola coincide con la línea base. Registros `Logs/V123/Phase4-*`.
+
+## Fase 5 · Vista dual
+
+El anfitrión espectador comienza con los dos primeros combatientes por orden de plaza. Cada mitad mantiene su propia selección y perspectiva durante la ronda. La reaparición actualiza la posición y el arma de la cámara correspondiente. Si un combatiente sale, la mitad busca otra plaza disponible. Una selección explícita permite apuntar ambas cámaras al mismo combatiente.
+
+Los dos viewports comparten escena, avatares, simulación y efectos. Cada primera persona excluye del render su propio avatar y los brazos de la otra cámara. La vista derecha conserva sus datos y animaciones de arma. El AudioListener sigue la vista izquierda. El HUD de cada mitad muestra alias, plaza, perspectiva, salud, arma, munición, bajas y muertes. La proyección envía las dos mitades y sus rótulos a la salida 2. «Ver en ventana principal» devuelve allí el vídeo y libera la salida de proyección.
+
+| Control | Acción |
+| --- | --- |
+| F1 | Vista dual |
+| ← / → | Combatiente de la izquierda |
+| ↑ / ↓ | Combatiente de la derecha |
+| 1 / 2 | Alternar primera y tercera persona a izquierda o derecha |
+| F3 / F4 / F5 | Cámara libre, cenital y automática |
+| H | Mostrar u ocultar el HUD del espectador |
+| Esc | Abrir el panel de la sala desde la arena |
+
+En el panel de ambos modos de espectador también se puede cambiar el combatiente y la perspectiva de cada mitad. Si la proyección está activa, el panel sigue disponible en la ventana principal.
+
+Edit Mode pasó 38 de 38 y Play Mode 34 de 35. La prueba de cámaras verificó las armas independientes, las máscaras, la salida de pantalla, un disparo por fuente, la muerte, la reaparición y la salida de un combatiente. Dos clientes UDP loopback comprobaron el invitado sin servidor de cuentas, el único AudioListener activo y una nueva ronda con Vista dual. El fallo de visibilidad al equipar la pistola coincide con la línea base. Registros `Logs/V123/Phase5VerifiedFinal-*`.

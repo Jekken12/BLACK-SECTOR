@@ -173,18 +173,26 @@ namespace StrikeZone
             HudPanel(new Rect(30,22,530,84),OperatorPalette.ForSlot(observer.Target));
             GUI.Label(new Rect(47,26,504,32),"EN DIRECTO   ·   " + MapCatalog.For(frame.rules.mapId).Name, label);
             int slot = observer.Target;
-            if (slot >= 0)
+            if (slot >= 0 && !observer.Dual)
             {
                 var actor = frame.Fighter(slot);
                 var order = frame.Ranked();
                 var ammunition = $"{actor.magazine}/{actor.reserve}";
                 GUI.Label(new Rect(47,62,504,37),$"{Clock(frame.remaining)}  /  {OperatorPalette.Alias(frame,slot)}  ·  POS. {frame.Position(slot,order)}  ·  PV {actor.health}  ·  {ammunition}",note);
             }
+            else GUI.Label(new Rect(47,62,504,37),Clock(frame.remaining),note);
+            if (observer.Dual)
+            {
+                Fill(new Rect(639,0,2,720),Ink);
+                DrawObserverSideCard(frame,observer,SpectatorDirector.Side.Left,new Rect(30,595,582,66));
+                DrawObserverSideCard(frame,observer,SpectatorDirector.Side.Right,new Rect(668,595,582,66));
+            }
             if (frame.phase == MatchPhase.Countdown) Notice("Comienza en " + Mathf.CeilToInt(frame.remaining),294);
-            GUI.Label(new Rect(36,665,1180,34),"←/→ Jugador   ·   F1 Primera   ·   F2 Tercera   ·   F3 Libre   ·   F4 Cenital   ·   F5 Auto   ·   H HUD   ·   Esc Panel",note);
+            string sideKeys = observer.Dual ? "←/→ Izq.   ·   ↑/↓ Der.   ·   1/2 Perspectiva   ·   " : "";
+            GUI.Label(new Rect(36,665,1204,34),sideKeys + "F1 Dual   ·   F3 Libre   ·   F4 Cenital   ·   F5 Auto   ·   H HUD   ·   Esc Panel",note);
             DrawKillFeed(frame);
             if (game.Options.minimap)
-                DrawTacticalMap(frame,new Rect(890,385,350,254),slot,true);
+                DrawTacticalMap(frame,new Rect(890,345,350,240),slot,true);
             if (!game.Scoreboard) return;
             var ranked = frame.Ranked();
             Fill(new Rect(37,132,317,55 + ranked.Length * 29),new Color(Ink.r,Ink.g,Ink.b,.85f));
@@ -197,6 +205,19 @@ namespace StrikeZone
                 Fill(new Rect(49,y + 7,10,10),OperatorPalette.ForSlot(player));
                 GUI.Label(new Rect(65,y,281,25),$"{frame.Position(player,ranked):00}   {OperatorPalette.Alias(frame,player)}    {f.kills}/{f.deaths}",note);
             }
+        }
+
+        void DrawObserverSideCard(DuelFrame frame, SpectatorDirector director, SpectatorDirector.Side side, Rect area)
+        {
+            int slot = director.TargetFor(side);
+            var color = OperatorPalette.ForSlot(slot);
+            HudPanel(area,color);
+            string alias = slot >= 0 ? OperatorPalette.Alias(frame,slot) : "Sin combatiente";
+            string perspective = director.FirstPerson(side) ? "Primera persona" : "Tercera persona";
+            Fill(new Rect(area.x + 12,area.y + 12,11,11),color);
+            GUI.Label(new Rect(area.x + 29,area.y + 3,area.width - 42,32),alias + "   ·   " + perspective,label);
+            if (slot >= 0)
+                GUI.Label(new Rect(area.x + 12,area.y + 34,area.width - 24,26),SpectatorDirector.CombatStats(frame.Fighter(slot),game.weapons),note);
         }
 
         void DrawTacticalMap(DuelFrame frame, Rect area, int localSlot, bool spectator)
