@@ -6,8 +6,10 @@ namespace StrikeZone
     {
         static readonly int WorldMask = ~LayerMask.GetMask(SpawnPlacement.MotorLayer, "FirstPersonView", "Ignore Raycast");
 
-        public static float Obstruction(Ray ray, float range) =>
-            Physics.Raycast(ray, out var hit, range, WorldMask, QueryTriggerInteraction.Ignore) ? hit.distance : range;
+        public static float Obstruction(Ray ray, float range) => TryObstruction(ray, range, out var hit) ? hit.distance : range;
+
+        internal static bool TryObstruction(Ray ray, float range, out RaycastHit hit) =>
+            Physics.Raycast(ray, out hit, range, WorldMask, QueryTriggerInteraction.Ignore);
 
         public static bool Eligible(ParticipantFrame player) =>
             player.connected && !player.spectator && player.fighter.health > 0 && player.fighter.spawn > 0;

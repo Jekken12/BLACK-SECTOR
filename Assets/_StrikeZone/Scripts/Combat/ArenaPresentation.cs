@@ -41,6 +41,7 @@ namespace StrikeZone
         float eyeHeight = 1.58f, recoil, stride, nextStep;
         int countdown = -1;
         public float HitUntil { get; private set; }
+        public float HeadshotUntil { get; private set; }
         public float HurtUntil { get; private set; }
         public float KillUntil { get; private set; }
         public float ShotUntil { get; private set; }
@@ -180,7 +181,7 @@ namespace StrikeZone
             if (switched || old.spawn != local.spawn)
             {
                 recoil = 0;
-                HitUntil = HurtUntil = KillUntil = ShotUntil = 0;
+                HitUntil = HeadshotUntil = HurtUntil = KillUntil = ShotUntil = 0;
             }
             lastViewed = slot;
             showedFirst = firstView;
@@ -196,7 +197,12 @@ namespace StrikeZone
                 recoil = Mathf.Min(4, recoil + specs[local.shotWeapon].recoil);
                 ShotUntil = time + .11f;
             }
-            if (firstView && local.hitEvent > old.hitEvent) { HitUntil = time + .15f; localAudio.PlayOneShot(tap, options.effects * .7f); }
+            if (firstView && local.hitEvent > old.hitEvent)
+            {
+                HitUntil = time + .15f;
+                HeadshotUntil = local.headshotEvent > old.headshotEvent ? time + .65f : 0;
+                localAudio.PlayOneShot(tap, options.effects * .7f);
+            }
             if (firstView && old.spawn == local.spawn && local.health < old.health) { HurtUntil = time + .25f; localAudio.PlayOneShot(hurt, options.effects * .55f); }
             if (firstView && local.kills > old.kills) { KillUntil = time + 1.45f; localAudio.PlayOneShot(elimination, options.effects * .55f); }
 

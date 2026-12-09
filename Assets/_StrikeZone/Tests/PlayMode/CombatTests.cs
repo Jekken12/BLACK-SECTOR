@@ -123,6 +123,7 @@ namespace StrikeZone.Tests
             combat.Tick(.02f, input, default);
             combat.Tick(.3f, input, default);
             Assert.That(state.phase, Is.EqualTo(MatchPhase.Playing));
+            combat.Tick(.27f, input, default);
             input.fire = 1;
             combat.Tick(.02f, input, default);
             Assert.That(state.first.magazine, Is.EqualTo(11));
@@ -171,6 +172,71 @@ namespace StrikeZone.Tests
             combat.Tick(.3f, first, second);
             Assert.That(state.first.shots, Is.EqualTo(shots));
             yield return null;
+        }
+
+        [TestCase(0f, 1.64f, false, 40, 1)]
+        [TestCase(0f, 1.20f, false, 20, 0)]
+        [TestCase(.32f, 1.33f, false, 15, 0)]
+        [TestCase(.15f, .47f, false, 13, 0)]
+        [TestCase(0f, .47f, false, 0, 0)]
+        [TestCase(0f, 1.64f, true, 0, 0)]
+        [TestCase(0f, 1.11f, true, 40, 1)]
+        public void HostResolvesOneZoneForEachProjectile(float x, float height, bool crouch, int damage, int headshots)
+        {
+            var combat = Setup(false, out var state);
+            weapons[WeaponSpec.Rifle].spread = 0;
+            var opponent = new CombatInput { yaw = 180, crouch = crouch };
+            for (int i = 0; i < 115; i++) combat.Tick(.02f, default, opponent);
+            var input = AimAt(state.first, state.second.position + new Vector3(x, height, 0));
+            input.fire = 1;
+            combat.Tick(.02f, input, opponent);
+            Assert.That(state.second.health, Is.EqualTo(100 - damage));
+            Assert.That(state.first.headshotEvent, Is.EqualTo(headshots));
+            Assert.That(state.impactSequence, Is.EqualTo(damage == 0 ? 0 : 1));
+        }
+
+        [TestCase(WeaponSpec.Pistol, 11, 45, 25, 14)]
+        [TestCase(WeaponSpec.Rifle, 25, 70, 20, 13)]
+        [TestCase(WeaponSpec.Shotgun, 4, 27, 12, 3)]
+        public void EachWeaponHasItsOwnDamageCurve(int weapon, float start, float end, int near, int far)
+        {
+            var spec = WeaponSpec.Create(weapon);
+            try
+            {
+                Assert.That(spec.DamageAt(HitZone.Torso, start), Is.EqualTo(near));
+                Assert.That(spec.DamageAt(HitZone.Torso, end), Is.EqualTo(far));
+                Assert.That(spec.DamageAt(HitZone.Torso, end + 10), Is.EqualTo(far));
+            }
+            finally { Object.Destroy(spec); }
+        }
+
+        [Test]
+        public void ShotgunCountsEightPelletsButOneImpact()
+        {
+            var combat = Setup(true, out var state);
+            const int bot = DuelSimulation.PracticeSlot;
+            Assert.That(combat.SetPracticeBot(PracticeBotMode.Stationary), Is.True);
+            weapons[WeaponSpec.Shotgun].spread = 0;
+            var input = AimAt(state.first, state.Fighter(bot).position + Vector3.up * 1.2f);
+            input.loadoutRequest = 2;
+            combat.Tick(.02f, input, default);
+            combat.Tick(.02f, input, default);
+            input.fire = 1;
+            combat.Tick(.02f, input, default);
+            Assert.That(state.first.weapon, Is.EqualTo(WeaponSpec.Shotgun));
+            Assert.That(state.Fighter(bot).health, Is.EqualTo(4));
+            Assert.That(state.impactSequence, Is.EqualTo(1));
+            Assert.That(state.first.hits, Is.EqualTo(1));
+        }
+
+        static CombatInput AimAt(FighterFrame shooter, Vector3 target)
+        {
+            var direction = (target - DuelSimulation.Eye(shooter)).normalized;
+            return new CombatInput
+            {
+                yaw = Mathf.Repeat(Quaternion.LookRotation(direction).eulerAngles.y, 360),
+                pitch = -Mathf.Asin(direction.y) * Mathf.Rad2Deg
+            };
         }
 
         [UnityTest]
@@ -265,6 +331,9 @@ namespace StrikeZone.Tests
             for (int i = 0; i < 30; i++) combat.Tick(1f/60, input, default);
             Assert.That(Vector3.Distance(initial.position, state.Fighter(botSlot).position), Is.GreaterThan(.18f));
             Assert.That(combat.SetPracticeBot(PracticeBotMode.Stationary), Is.True);
+            Assert.That(combat.RestorePracticeBot(true), Is.True);
+            int previousSpawn = state.Fighter(botSlot).spawn;
+            combat.Tick(.27f, AimAtBot(), default);
             for (int i = 0; i < 5; i++)
             {
                 int nextFire = input.fire + 1;
@@ -277,7 +346,7 @@ namespace StrikeZone.Tests
             Assert.That(state.InCombat, Is.True);
             for (int i = 0; i < 70; i++) combat.Tick(1f/60, input, default);
             Assert.That(state.Fighter(botSlot).health, Is.EqualTo(100));
-            Assert.That(state.Fighter(botSlot).spawn, Is.GreaterThan(initial.spawn));
+            Assert.That(state.Fighter(botSlot).spawn, Is.GreaterThan(previousSpawn));
             combat.ResetPracticeStats();
             Assert.That(state.first.shots + state.first.hits + state.first.kills, Is.Zero);
             Assert.That(combat.SetPracticeBot(PracticeBotMode.Off), Is.True);

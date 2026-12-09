@@ -14,6 +14,20 @@ ESC usa la navegación de la interfaz. Primero libera un campo de texto, cancela
 
 Edit Mode pasó 35 de 35. Play Mode pasó 16 de 19, incluida la nueva prueba de confirmación, volver y pausa con sala UDP abierta. El test de Boot pasó tras preparar el invitado que espera el flujo normal. Los otros tres fallos coincidieron con la línea base. El ejecutor por lotes de Windows no entregó las pulsaciones sintéticas del teclado al Game View. La prueba automatizada ejercita la acción que dispara ESC. Sigue pendiente pulsar la tecla en el jugador gráfico. Registros `Logs/V122/Phase1Verified-EditMode.xml` y `Logs/V122/Phase1Routing-PlayMode.xml`.
 
+## Fase 2 · Daño autorizado por el anfitrión
+
+La versión estable raycasteaba contra la cápsula del motor y deducía la cabeza por altura. Ahora el anfitrión comprueba el primer contacto con el escenario y con los volúmenes de cabeza, torso, brazos y piernas. Los volúmenes siguen los pies, el giro, el agachado, el salto y una aproximación de la postura animada. Cada perdigón aplica como máximo un impacto. Las confirmaciones de cabeza se replican como un contador y se muestran con un marcador rojo.
+
+Cada ficha de arma expone los multiplicadores 2,00 / 1,00 / 0,75 / 0,65 y los parámetros de caída. El daño por proyectil se redondea al entero más próximo.
+
+| Arma | Inicio–fin de caída | Daño de torso en el extremo | Daño cercano cabeza / torso / brazos / piernas |
+| --- | --- | --- | --- |
+| Pistola | 11–45 m | 14 | 50 / 25 / 19 / 16 |
+| Rifle | 25–70 m | 13 | 40 / 20 / 15 / 13 |
+| Escopeta | 4–27 m | 3 por perdigón | 24 / 12 / 9 / 8 por perdigón, hasta ocho |
+
+La geometría básica usa protocolo 24, la interna 25 y la distribución 26. Fusion usa la versión de aplicación correspondiente y LAN rechaza la conexión incompatible. La prueba LAN serializó el evento de cabeza con `JsonUtility` de Unity y comprobó su recepción. Edit Mode pasó 35 de 35. Play Mode pasó 29 de 30 con las nuevas comprobaciones de zonas, distancia y perdigones y las regresiones de obstáculos, eliminación y reaparición. La prueba visual de la pistola conservó el fallo previo. Los registros están en `Logs/V122/Phase2-*`.
+
 ## Volver a la edición estable
 
 Ejecuta el jugador preservado en `Builds/Development/BlackSector-v1.2.0/BlackSector.exe` o extrae una copia del ZIP del respaldo. Usa la misma edición en todos los equipos de la sala. Para abrir el código estable sin mover la rama en desarrollo, crea un directorio de trabajo separado con:

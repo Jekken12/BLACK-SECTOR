@@ -148,7 +148,7 @@ namespace StrikeZone.Tests
             Assert.That(System.Attribute.IsDefined(typeof(ParticipantFrame).GetField("practiceTarget"),
                 typeof(System.NonSerializedAttribute)), Is.True);
             Assert.That(new[] { MatchProtocol.Version(false,false), MatchProtocol.Version(true,false), MatchProtocol.Version(true,true) },
-                Is.EqualTo(new[] { 21, 22, 23 }));
+                Is.EqualTo(new[] { 24, 25, 26 }));
         }
 
         [Test]
@@ -157,12 +157,17 @@ namespace StrikeZone.Tests
             var frame = new DuelFrame { host = "Operador", rules = new MatchRules() };
             for (int i = 0; i < 31; i++) frame.AddImpact(1,2,WeaponSpec.Shotgun,Vector3.one,Vector3.up);
             frame.AddKill(0,1,WeaponSpec.Shotgun);
+            frame.players[0].fighter.hitEvent = 2;
+            frame.players[0].fighter.headshotEvent = 1;
             var copy = JsonUtility.FromJson<DuelFrame>(JsonUtility.ToJson(frame));
             Assert.That(copy.Valid,Is.True);
             Assert.That(copy.impactSequence,Is.EqualTo(31));
             Assert.That(copy.impacts[(31 - 1) % DuelFrame.ImpactCapacity].sequence,Is.EqualTo(31));
             Assert.That(copy.impacts[(31 - 1) % DuelFrame.ImpactCapacity].weapon, Is.EqualTo(WeaponSpec.Shotgun));
             Assert.That(copy.feed[0].weapon,Is.EqualTo(WeaponSpec.Shotgun));
+            Assert.That(copy.first.headshotEvent, Is.EqualTo(1));
+            copy.players[0].fighter.headshotEvent = 3;
+            Assert.That(copy.Valid, Is.False);
             Assert.That(FusionFighterInput.Pack(new CombatInput { weapon = 1, loadoutRequest = 2 }, 7)
                 .Unpack().loadoutRequest,Is.EqualTo(2));
         }
@@ -314,7 +319,7 @@ namespace StrikeZone.Tests
             Pump(18);
             Assert.That(otherProfile.Rooms, Is.Empty);
             string token = Guid.NewGuid().ToString("N");
-            var oldJoin = Encoding.UTF8.GetBytes("{\"magic\":\"SZLA\",\"version\":18,\"kind\":\"join\",\"token\":\"" + token +
+            var oldJoin = Encoding.UTF8.GetBytes("{\"magic\":\"SZLA\",\"version\":22,\"kind\":\"join\",\"token\":\"" + token +
                 "\",\"name\":\"Lince viejo\"}");
             incompatible.Send(oldJoin, oldJoin.Length, new IPEndPoint(IPAddress.Loopback, port));
             Pump(12);
@@ -326,9 +331,11 @@ namespace StrikeZone.Tests
             Assert.That(otherProfile.Connected, Is.False);
             Assert.That(otherProfile.Error, Does.Contain("incompatible"));
             Assert.That(client.StartClient("localhost", port, "Lince dos"), Is.True);
+            frame.players[0].fighter.hitEvent = frame.players[0].fighter.headshotEvent = 1;
             Pump(40);
             Assert.That(host.Guest, Is.EqualTo("Lince dos"));
             Assert.That(client.Connected, Is.True);
+            Assert.That(client.Received.first.headshotEvent, Is.EqualTo(1));
             Assert.That(host.RemoteInput.ready, Is.True);
             Assert.That(third.StartClient("127.0.0.1", port, "Lince tres"), Is.True);
             Pump(40);

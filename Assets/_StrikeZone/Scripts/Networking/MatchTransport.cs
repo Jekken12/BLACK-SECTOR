@@ -5,7 +5,7 @@ namespace StrikeZone
 {
     public static class MatchProtocol
     {
-        public static int Version(bool detailed, bool distribution) => distribution ? 23 : detailed ? 22 : 21;
+        public static int Version(bool detailed, bool distribution) => distribution ? 26 : detailed ? 25 : 24;
     }
 
     public sealed class MatchRoom

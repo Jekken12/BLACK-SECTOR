@@ -141,7 +141,7 @@ namespace StrikeZone
                 var outcome = await peer.StartGame(args);
                 if (peer != runner) return;
                 busy = false;
-                if (!outcome.Ok) { Fail("No se pudo conectar con Photon (" + outcome.ShutdownReason + ")."); return; }
+                if (!outcome.Ok) { Fail(ConnectionError(outcome.ShutdownReason, "No se pudo conectar con Photon")); return; }
                 if (host)
                 {
                     var sampler = peer.gameObject.AddComponent<FusionInputSampler>();
@@ -318,9 +318,16 @@ namespace StrikeZone
             if (active != runner) return;
             runner = null;
             Active = Host = searching = busy = false;
-            Error = "La sesión de Photon terminó (" + reason + ").";
+            Error = ConnectionError(reason, "La sesión de Photon terminó");
             if (active != null) UnityEngine.Object.Destroy(active.gameObject);
         }
+
+        static string ConnectionError(ShutdownReason reason, string fallback) => reason switch
+        {
+            ShutdownReason.IncompatibleConfiguration => "Versión del juego incompatible.",
+            ShutdownReason.GameNotFound => "No se encontró la sala. Verifica el código, la región y que ambos equipos usen la misma compilación.",
+            _ => fallback + " (" + reason + ")."
+        };
 
         public void OnHostMigration(NetworkRunner active, HostMigrationToken token)
         {

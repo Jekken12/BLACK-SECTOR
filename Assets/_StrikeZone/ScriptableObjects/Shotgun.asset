@@ -25,6 +25,13 @@ MonoBehaviour:
   reload: 2.05
   spread: 5.2
   recoil: 2.7
+  headMultiplier: 2
+  torsoMultiplier: 1
+  armsMultiplier: 0.75
+  legsMultiplier: 0.65
+  falloffStart: 4
+  falloffEnd: 27
+  falloffEndMultiplier: 0.26
   automatic: 0
   icon: {fileID: 21300000, guid: 964fe2da1b6c9474db7d449f3ff40f7d, type: 3}
   fireSound: {fileID: 0}

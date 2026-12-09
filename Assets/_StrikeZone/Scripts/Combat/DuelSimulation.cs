@@ -399,38 +399,50 @@ namespace StrikeZone
             var rotation = Quaternion.Euler(frame.pitch, frame.yaw, 0);
             frame.shotEnd = origin + rotation * Vector3.forward * spec.range;
             frame.surface = ImpactSurface.Air;
-            bool hit = false;
+            bool hit = false, headshot = false;
             Array.Clear(pelletDamage,0,pelletDamage.Length);
             for (int pellet = 0; pellet < spec.pellets; pellet++)
             {
                 float spread = spec.spread * (frame.aiming ? .55f : 1) * (frame.speed > 2 ? 1.45f : 1);
                 Vector2 variance = UnityEngine.Random.insideUnitCircle * spread;
                 var direction = rotation * Quaternion.Euler(variance.x, variance.y, 0) * Vector3.forward;
-                if (!Physics.Raycast(origin, direction, out var contact, spec.range, Physics.AllLayers, QueryTriggerInteraction.Ignore)) continue;
+                var ray = new Ray(origin, direction);
+                bool obstructed = AimVisibility.TryObstruction(ray, spec.range, out var contact);
+                float nearest = obstructed ? contact.distance : spec.range;
+                int victim = -1;
+                Vector3 normal = default;
+                HitZone zone = default;
+                for (int other = 0; other < fighters.Length; other++)
+                {
+                    var candidate = fighters[other];
+                    if (other == slot || candidate == null || !match.players[other].connected || candidate.frame.health <= 0 ||
+                        !CombatHitboxes.TryHit(ray, candidate.frame, match.elapsed, nearest, out float distance, out var hitNormal, out var hitZone)) continue;
+                    nearest = distance;
+                    victim = other;
+                    normal = hitNormal;
+                    zone = hitZone;
+                }
                 if (pellet == 0)
                 {
-                    frame.shotEnd = contact.point;
-                    frame.surface = ShotEffects.Classify(contact.collider, contact.point);
+                    frame.shotEnd = ray.GetPoint(nearest);
+                    frame.surface = victim >= 0 ? ImpactSurface.Player :
+                        obstructed ? ShotEffects.Classify(contact.collider, contact.point) : ImpactSurface.Air;
                 }
-                if (contact.collider is CharacterController)
-                    for (int other = 0; other < fighters.Length; other++)
+                if (victim >= 0)
+                {
+                    if (fighters[victim].frame.protection > 0) continue;
+                    int damage = spec.DamageAt(zone, nearest);
+                    if (damage == 0) continue;
+                    if (pelletDamage[victim] == 0)
                     {
-                        var enemy = fighters[other];
-                        if (other == slot || enemy == null || contact.collider != enemy.motor || !match.players[other].connected ||
-                            enemy.frame.health <= 0 || enemy.frame.protection > 0) continue;
-                        bool head = contact.point.y - enemy.frame.position.y > (enemy.frame.crouch ? .86f : 1.42f);
-                        float falloff = spec.pellets == 1 ? 1 : Mathf.Lerp(1,.26f,contact.distance/spec.range);
-                        if (pelletDamage[other] == 0)
-                        {
-                            impactPoints[other] = contact.point;
-                            impactNormals[other] = contact.normal;
-                        }
-                        int damage = Mathf.RoundToInt(spec.damage * falloff * (head ? 1.5f : 1));
-                        pelletDamage[other] += Mathf.Max(1, damage);
-                        hit = true;
-                        break;
+                        impactPoints[victim] = ray.GetPoint(nearest);
+                        impactNormals[victim] = normal;
                     }
-                if (arena.training && arena.targets != null)
+                    pelletDamage[victim] += damage;
+                    headshot |= zone == HitZone.Head;
+                    hit = true;
+                }
+                else if (obstructed && arena.training && arena.targets != null)
                 {
                     int target = Array.IndexOf(arena.targets, contact.transform);
                     if (target >= 0)
@@ -443,6 +455,7 @@ namespace StrikeZone
             if (!hit) return;
             frame.hits++;
             frame.hitEvent++;
+            if (headshot) frame.headshotEvent++;
             if (arena.training && !match.players[slot].practiceTarget) TargetHitEvent++;
             bool eliminated = false;
             for (int other = 0; other < fighters.Length; other++)

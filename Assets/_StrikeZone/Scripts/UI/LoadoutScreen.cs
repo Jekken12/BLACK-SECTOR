@@ -53,7 +53,7 @@ namespace StrikeZone
             if (!respawning && GUI.Button(new Rect(startX,y + height + 73,220,44),"Volver",primary)) game.CloseSecondary();
         }
 
-        void DrawHitMarker()
+        void DrawHitMarker(bool headshot)
         {
             if (hitMark == null)
             {
@@ -70,7 +70,10 @@ namespace StrikeZone
                 hitMark.SetPixels32(pixels);
                 hitMark.Apply(false,true);
             }
+            var color = GUI.color;
+            if (headshot) GUI.color = Red;
             GUI.DrawTexture(new Rect(625.5f,345.5f,29,29),hitMark);
+            GUI.color = color;
         }
     }
 }

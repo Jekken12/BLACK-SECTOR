@@ -37,7 +37,7 @@ namespace StrikeZone
         public Vector3 position;
         public float yaw, pitch, speed, respawn, protection, reload;
         public int health, weapon, magazine, reserve, kills, deaths, shots, hits, streak, best;
-        public int shotEvent, hitEvent, emptyEvent, pickupEvent, spawn, loadout, shotWeapon;
+        public int shotEvent, hitEvent, headshotEvent, emptyEvent, pickupEvent, spawn, loadout, shotWeapon;
         public Vector3 shotEnd;
         public ImpactSurface surface;
         public bool crouch, aiming, grounded, sprint;
@@ -51,7 +51,8 @@ namespace StrikeZone
             ValidTime(respawn) && ValidTime(protection) && ValidTime(reload) &&
             kills >= 0 && deaths >= 0 && shots >= 0 && hits >= 0 && hits <= shots && best >= 0 &&
             surface >= ImpactSurface.Air && surface <= ImpactSurface.Player &&
-            shotEvent >= 0 && hitEvent >= 0 && emptyEvent >= 0 && pickupEvent >= 0 && spawn >= 0;
+            shotEvent >= 0 && hitEvent >= 0 && headshotEvent >= 0 && headshotEvent <= hitEvent &&
+            emptyEvent >= 0 && pickupEvent >= 0 && spawn >= 0;
         static bool ValidTime(float value) => value >= 0 && value <= 20;
     }
 

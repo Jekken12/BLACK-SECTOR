@@ -72,8 +72,10 @@ namespace StrikeZone
                     Fill(new Rect(639,360 - spread - size,2,size), color);
                     Fill(new Rect(639,360 + spread,2,size), color);
                     Fill(new Rect(639,359,2,2), color);
-                    if (game.Presentation.HitUntil > time) DrawHitMarker();
-                    if (local.reload > 0) Notice("Recargando");
+                    bool headshot = game.Presentation.HeadshotUntil > time;
+                    if (game.Presentation.HitUntil > time) DrawHitMarker(headshot);
+                    if (headshot) Notice("Disparo a la cabeza");
+                    else if (local.reload > 0) Notice("Recargando");
                     else if (local.magazine == 0) Notice("Cargador vacío");
                     else if (game.Presentation.KillUntil > time) Notice("Eliminación confirmada");
                     else if (frame.phase == MatchPhase.SuddenDeath) Notice("Muerte súbita");
