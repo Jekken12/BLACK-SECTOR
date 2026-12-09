@@ -100,7 +100,7 @@ namespace StrikeZone
                 Row(() =>
                 {
                     if (Button(match.phase == MatchPhase.Lobby ? "Sala" : "Ver partida",true))
-                        game.Navigate(match.phase == MatchPhase.Lobby ? GamePage.Lobby : match.phase == MatchPhase.Finished ? GamePage.Results : GamePage.Arena);
+                        ViewSpectatorMatch();
                     if (Button("Nueva ronda",false,match.phase != MatchPhase.Lobby)) game.AdminNextRound();
                 });
                 Row(() =>
@@ -130,6 +130,13 @@ namespace StrikeZone
                 else game.Message = "La base está en el equipo que ejecuta el servidor.";
             }
             if (Button("Volver al menú")) { if (match != null) game.Leave(false); else game.Navigate(GamePage.Menu); }
+        }
+
+        void ViewSpectatorMatch()
+        {
+            var match = game.Frame;
+            if (match == null) return;
+            game.Navigate(match.phase == MatchPhase.Lobby ? GamePage.Lobby : match.phase == MatchPhase.Finished ? GamePage.Results : GamePage.Arena);
         }
 
         void BeginExhibition(bool online)

@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace StrikeZone
 {
@@ -29,6 +30,8 @@ namespace StrikeZone
         bool reveal, remember, sudden = true, confirmExit, confirmLogout, confirmLeave, resultSoundPlayed;
         Vector2 settingsScroll, searchScroll;
         GamePage lastPage;
+        bool textFieldFocused, clearTextFocus;
+        const string TextFieldPrefix = "StrikeZone.Text.";
 
         void Awake()
         {
@@ -58,8 +61,17 @@ namespace StrikeZone
         void Update()
         {
             if (game.Options == null) return;
-            UpdateBindingCapture();
-            MenuKeys();
+            UpdatePageState();
+            var keyboard = Keyboard.current;
+            bool back = keyboard?.escapeKey.wasPressedThisFrame == true ||
+                (game.Page == GamePage.Arena || game.Page == GamePage.Admin && game.Spectating) &&
+                game.Options.Controls.Pressed(keyboard, DuelControl.Pause);
+            if (back) NavigateBack();
+            else
+            {
+                UpdateBindingCapture();
+                MenuKeys();
+            }
             bool menu = game.Training && game.Options.trainingMusic ||
                 game.Frame?.InArena != true && game.Page != GamePage.Arena && game.Page != GamePage.Results;
             if (menu && !menuAudio.isPlaying)
@@ -81,15 +93,11 @@ namespace StrikeZone
         {
             if (game.Profiles == null || Screen.width <= 0 || Screen.height <= 0) return;
             Styles();
-            if (lastPage != game.Page)
+            UpdatePageState();
+            if (clearTextFocus)
             {
-                password = confirmation = "";
-                reveal = false;
-                confirmExit = confirmLogout = confirmLeave = false;
-                lastPage = game.Page;
-                pageChangedAt = Time.unscaledTime;
-                keyboardSelection = 0;
-                hoverSelection = -1;
+                GUIUtility.keyboardControl = 0;
+                clearTextFocus = false;
             }
             float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
             var previous = GUI.matrix;
@@ -132,6 +140,66 @@ namespace StrikeZone
                 else GUI.Label(new Rect(355,395,480,55), "Iniciando…", note);
             }
             GUI.matrix = previous;
+            textFieldFocused = GUI.GetNameOfFocusedControl()?.StartsWith(TextFieldPrefix, StringComparison.Ordinal) == true;
+        }
+
+        void UpdatePageState()
+        {
+            if (lastPage == game.Page) return;
+            clearTextFocus = true;
+            textFieldFocused = false;
+            password = confirmation = "";
+            reveal = false;
+            confirmExit = confirmLogout = confirmLeave = false;
+            lastPage = game.Page;
+            pageChangedAt = Time.unscaledTime;
+            keyboardSelection = 0;
+            hoverSelection = -1;
+        }
+
+        void NavigateBack()
+        {
+            if (bindingIndex >= 0 && game.Page == GamePage.Controls) { bindingIndex = -1; return; }
+            if (lastPage == game.Page && textFieldFocused) { clearTextFocus = true; return; }
+            if (lastPage == game.Page && (confirmExit || confirmLogout || confirmLeave))
+            {
+                confirmExit = confirmLogout = confirmLeave = false;
+                return;
+            }
+            switch (game.Page)
+            {
+                case GamePage.Menu: OpenMain(9); break;
+                case GamePage.Login: confirmExit = true; break;
+                case GamePage.Register:
+                case GamePage.Guest:
+                    if (!game.Access.Busy) game.Navigate(GamePage.Login);
+                    break;
+                case GamePage.Network: game.Navigate(GamePage.Menu); break;
+                case GamePage.Create: BackFromCreate(); break;
+                case GamePage.Search: game.Navigate(GamePage.Network); break;
+                case GamePage.Join: game.CancelJoin(joinReturnPage); break;
+                case GamePage.Profile:
+                case GamePage.Settings:
+                case GamePage.Controls:
+                case GamePage.Credits:
+                case GamePage.Loadout: game.CloseSecondary(); break;
+                case GamePage.Lobby:
+                    if (game.Spectating) game.Navigate(GamePage.Admin);
+                    else confirmLeave = true;
+                    break;
+                case GamePage.Arena:
+                    if (game.Spectating) game.Navigate(GamePage.Admin);
+                    else game.TogglePause();
+                    break;
+                case GamePage.Admin:
+                    if (!game.Spectating) game.Navigate(GamePage.Menu);
+                    else if (game.Access.IsAdmin) ViewSpectatorMatch();
+                    break;
+                case GamePage.Results:
+                    if (game.Lan.Active) ReturnToLobby();
+                    else game.Leave(false);
+                    break;
+            }
         }
 
         void DrawLogin()
@@ -186,12 +254,14 @@ namespace StrikeZone
         string Field(string prompt, string value, int length)
         {
             Detail(prompt);
+            GUI.SetNextControlName(TextFieldPrefix + prompt);
             return GUILayout.TextField(value ?? "", length, field, GUILayout.Height(32));
         }
 
         string Secret(string prompt, string value)
         {
             Detail(prompt);
+            GUI.SetNextControlName(TextFieldPrefix + prompt);
             return reveal ? GUILayout.TextField(value, 128, field, GUILayout.Height(32)) :
                 GUILayout.PasswordField(value, '•', 128, field, GUILayout.Height(32));
         }

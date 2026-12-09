@@ -24,7 +24,7 @@ namespace StrikeZone
         {
             if (index == 0) game.Navigate(GamePage.Create);
             else if (index == 1) game.Search();
-            else if (index == 2) game.Navigate(GamePage.Join);
+            else if (index == 2) OpenJoin();
             else if (index == 3 && game.OnlineSelected) game.ChangeRegion();
             else game.Navigate(GamePage.Menu);
         }

@@ -499,6 +499,7 @@ namespace StrikeZone.Tests
             try
             {
                 AssertOneListener();
+                game.Profiles.EnterGuest("Prueba de audio");
                 game.StartTraining();
                 float deadline = Time.realtimeSinceStartup + 20;
                 while (game.Presentation?.VisualReady != true && Time.realtimeSinceStartup < deadline)

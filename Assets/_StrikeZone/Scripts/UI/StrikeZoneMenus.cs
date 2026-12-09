@@ -5,6 +5,16 @@ namespace StrikeZone
 {
     public sealed partial class StrikeZoneInterface
     {
+        GamePage joinReturnPage = GamePage.Network;
+
+        void OpenJoin()
+        {
+            joinReturnPage = game.Page;
+            game.Navigate(GamePage.Join);
+        }
+
+        void BackFromCreate() => game.Navigate(game.CreatingExhibition ? GamePage.Admin : GamePage.Network);
+
         void DrawCreate()
         {
             Header(game.CreatingExhibition ? "Crear sala de exhibición" : "Crear partida",game.Profiles.Current.displayName);
@@ -37,7 +47,7 @@ namespace StrikeZone
                     capacity = capacity, privateRoom = game.OnlineSelected && privateRoom
                 }, number);
             }
-            if (Button("Volver")) game.Navigate(GamePage.Network);
+            if (Button("Volver")) BackFromCreate();
         }
 
         void DrawSearch()
@@ -64,12 +74,13 @@ namespace StrikeZone
             {
                 address = selected.Address.ToString();
                 if (!game.OnlineSelected) port = selected.Port.ToString();
+                OpenJoin();
                 game.Join(address, selected.Port);
             }
             Row(() =>
             {
                 if (Button("Actualizar")) game.Search();
-                if (Button(game.OnlineSelected ? "Usar código" : "Conexión manual", true)) game.Navigate(GamePage.Join);
+                if (Button(game.OnlineSelected ? "Usar código" : "Conexión manual", true)) OpenJoin();
                 if (Button("Volver")) game.Navigate(GamePage.Network);
             });
         }
@@ -84,7 +95,7 @@ namespace StrikeZone
                 if (!int.TryParse(port, out int number)) game.Message = "Introduce un puerto válido.";
                 else game.Join(address, number);
             }
-            if (Button(game.Lan.Active ? "Cancelar conexión" : "Volver")) game.Leave(false);
+            if (Button(game.Lan.Active ? "Cancelar conexión" : "Volver")) game.CancelJoin(joinReturnPage);
         }
 
         void DrawLobby()
@@ -117,7 +128,12 @@ namespace StrikeZone
             {
                 if (Button(game.OnlineSelected ? "Copiar código" : "Copiar IP")) GUIUtility.systemCopyBuffer = endpoint?.Split('·')[0].Trim() ?? "";
                 if (game.Spectating && Button("Administración")) OpenAdministration();
-                if (Button("Abandonar sala")) game.Leave(false);
+                if (confirmLeave)
+                {
+                    if (Button("Confirmar abandono")) game.Leave(false);
+                    if (Button("Cancelar")) confirmLeave = false;
+                }
+                else if (Button("Abandonar sala")) confirmLeave = true;
             });
         }
 
@@ -284,11 +300,15 @@ namespace StrikeZone
                 if (!game.Spectating && Button(game.Rematch ? "Cancelar revancha" : "Revancha", true, game.Lan.Active && match.reason != EndReason.Departure))
                     game.ToggleRematch();
                 if (Button("Volver a la sala", false, game.Lan.Active))
-                {
-                    if (game.Spectating) game.AdminNextRound(); else game.RequestLobby();
-                }
+                    ReturnToLobby();
             });
             if (Button("Volver al menú")) game.Leave(false);
+        }
+
+        void ReturnToLobby()
+        {
+            if (game.Spectating) game.AdminNextRound();
+            else game.RequestLobby();
         }
 
         void ResultRow(string player, FighterFrame stats)

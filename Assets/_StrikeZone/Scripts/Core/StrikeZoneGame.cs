@@ -139,11 +139,6 @@ namespace StrikeZone
             if (Page == GamePage.Splash && (Time.unscaledTime >= splashEnd || Keyboard.current?.anyKey.wasPressedThisFrame == true)) Navigate(GamePage.Login);
             clock = Time.unscaledTime;
             var keyboard = Keyboard.current;
-            if (Page == GamePage.Arena && Options.Controls.Pressed(keyboard, DuelControl.Pause))
-            {
-                if (Spectating) Navigate(GamePage.Admin);
-                else TogglePause();
-            }
             Scoreboard = (Page == GamePage.Arena || Spectating && Page == GamePage.Admin) && !Paused && Options.Controls.Held(keyboard, DuelControl.Scoreboard);
             TrackSpawn();
             ReadInput(keyboard);
@@ -426,6 +421,14 @@ namespace StrikeZone
             HostAddress = address;
             HostPort = port;
             Navigate(GamePage.Join, "Conectando…");
+        }
+
+        public void CancelJoin(GamePage previous)
+        {
+            if (Page != GamePage.Join || Lan.Connected) return;
+            if (Lan.Active) Lan.Close();
+            if (previous == GamePage.Search) Search();
+            else Navigate(GamePage.Network);
         }
 
         public void ToggleReady() => input.ready = !input.ready;
