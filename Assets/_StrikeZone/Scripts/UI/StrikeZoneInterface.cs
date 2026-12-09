@@ -64,7 +64,7 @@ namespace StrikeZone
             UpdatePageState();
             var keyboard = Keyboard.current;
             bool back = keyboard?.escapeKey.wasPressedThisFrame == true ||
-                (game.Page == GamePage.Arena || game.Page == GamePage.Admin && game.Spectating) &&
+                (game.Page == GamePage.Arena || game.Spectating && game.Page == game.SpectatorPanel) &&
                 game.Options.Controls.Pressed(keyboard, DuelControl.Pause);
             if (back) NavigateBack();
             else
@@ -123,6 +123,7 @@ namespace StrikeZone
                         case GamePage.Register: DrawRegister(); break;
                         case GamePage.Guest: DrawGuest(); break;
                         case GamePage.Admin: DrawAdministration(); break;
+                        case GamePage.SpectatorRoom: DrawIndependentSpectator(); break;
                         case GamePage.Create: DrawCreate(); break;
                         case GamePage.Search: DrawSearch(); break;
                         case GamePage.Join: DrawJoin(); break;
@@ -184,16 +185,17 @@ namespace StrikeZone
                 case GamePage.Credits:
                 case GamePage.Loadout: game.CloseSecondary(); break;
                 case GamePage.Lobby:
-                    if (game.Spectating) game.Navigate(GamePage.Admin);
+                    if (game.Spectating) game.Navigate(game.SpectatorPanel);
                     else confirmLeave = true;
                     break;
                 case GamePage.Arena:
-                    if (game.Spectating) game.Navigate(GamePage.Admin);
+                    if (game.Spectating) game.Navigate(game.SpectatorPanel);
                     else game.TogglePause();
                     break;
                 case GamePage.Admin:
+                case GamePage.SpectatorRoom:
                     if (!game.Spectating) game.Navigate(GamePage.Menu);
-                    else if (game.Access.IsAdmin) ViewSpectatorMatch();
+                    else if (game.CanManageSpectatorRoom) ViewSpectatorMatch();
                     break;
                 case GamePage.Results:
                     if (game.Lan.Active) ReturnToLobby();

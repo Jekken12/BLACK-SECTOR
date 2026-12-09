@@ -45,6 +45,7 @@ namespace StrikeZone
 
         void OpenAdministration()
         {
+            if (!game.Access.IsAdmin) return;
             game.Access.AdminStatus((status,error) =>
             {
                 if (error != null || status == null) { game.Message = error ?? "Respuesta administrativa inválida."; return; }
@@ -97,31 +98,7 @@ namespace StrikeZone
             }
             else if (game.Spectating)
             {
-                Row(() =>
-                {
-                    if (Button(match.phase == MatchPhase.Lobby ? "Sala" : "Ver partida",true))
-                        ViewSpectatorMatch();
-                    if (Button("Nueva ronda",false,match.phase != MatchPhase.Lobby)) game.AdminNextRound();
-                });
-                Row(() =>
-                {
-                    if (Button(game.Projecting ? "Detener proyección" : "Proyectar",true)) game.ToggleProjection();
-                    if (Button("Finalizar partida",false,match.InCombat && !game.Access.Busy)) game.AdminFinish();
-                });
-                if (game.Observer is { } observer)
-                {
-                    Row(() =>
-                    {
-                        if (Button("Primera")) observer.Mode = SpectatorDirector.View.FirstPerson;
-                        if (Button("Tercera")) observer.Mode = SpectatorDirector.View.ThirdPerson;
-                        if (Button("Libre")) observer.Mode = SpectatorDirector.View.FreeCamera;
-                        if (Button("Cenital")) observer.Mode = SpectatorDirector.View.Tactical;
-                        if (Button("Auto")) observer.Mode = SpectatorDirector.View.Automatic;
-                    });
-                    var targets = Array.FindAll(match.Ranked(),slot => match.players[slot].connected);
-                    if (targets.Length > 0 && Button("Seguir · " + (observer.Target >= 0 ? match.players[observer.Target].name : "Elegir")))
-                        observer.Target = targets[(Array.IndexOf(targets,observer.Target) + 1) % targets.Length];
-                }
+                DrawSpectatorControls(match);
             }
             if (adminStatus != null && Button("Ubicación de SQLite",false,!string.IsNullOrEmpty(adminStatus.database)))
             {
@@ -130,6 +107,68 @@ namespace StrikeZone
                 else game.Message = "La base está en el equipo que ejecuta el servidor.";
             }
             if (Button("Volver al menú")) { if (match != null) game.Leave(false); else game.Navigate(GamePage.Menu); }
+        }
+
+        void DrawIndependentSpectator()
+        {
+            Header("Anfitrión espectador", "Modo Independiente");
+            if (!game.CanHostIndependentSpectator)
+            {
+                if (Button("Volver")) game.Navigate(GamePage.Menu);
+                return;
+            }
+            if (!game.CanManageSpectatorRoom)
+            {
+                Row(() =>
+                {
+                    if (Button("Crear sala LAN", true)) BeginIndependentRoom(false);
+                    if (Button("Crear sala Online")) BeginIndependentRoom(true);
+                });
+                if (Button("Volver")) game.Navigate(GamePage.Menu);
+                return;
+            }
+            var match = game.Frame;
+            Detail($"{match.rules.room}    ·    {match.ConnectedCount}/{match.rules.capacity}    ·    {Clock(match.remaining)}");
+            DrawSpectatorControls(match);
+            if (confirmLeave)
+            {
+                if (Button("Confirmar cierre de sala")) game.Leave(false);
+                if (Button("Cancelar")) confirmLeave = false;
+            }
+            else if (Button("Cerrar sala")) confirmLeave = true;
+        }
+
+        void BeginIndependentRoom(bool online)
+        {
+            if (!game.CanHostIndependentSpectator) return;
+            game.SelectNetwork(online, SpectatorHostMode.Independent);
+            if (game.HostMode == SpectatorHostMode.Independent) game.Navigate(GamePage.Create);
+        }
+
+        void DrawSpectatorControls(DuelFrame match)
+        {
+            Row(() =>
+            {
+                if (Button(match.phase == MatchPhase.Lobby ? "Sala" : "Ver partida", true)) ViewSpectatorMatch();
+                if (Button("Nueva ronda", false, match.phase != MatchPhase.Lobby)) game.AdminNextRound();
+            });
+            Row(() =>
+            {
+                if (Button(game.Projecting ? "Detener proyección" : "Proyectar", true)) game.ToggleProjection();
+                if (Button("Finalizar partida", false, match.InCombat && !game.Access.Busy)) game.AdminFinish();
+            });
+            if (game.Observer is not { } observer) return;
+            Row(() =>
+            {
+                if (Button("Primera")) observer.Mode = SpectatorDirector.View.FirstPerson;
+                if (Button("Tercera")) observer.Mode = SpectatorDirector.View.ThirdPerson;
+                if (Button("Libre")) observer.Mode = SpectatorDirector.View.FreeCamera;
+                if (Button("Cenital")) observer.Mode = SpectatorDirector.View.Tactical;
+                if (Button("Auto")) observer.Mode = SpectatorDirector.View.Automatic;
+            });
+            var targets = Array.FindAll(match.Ranked(), slot => match.players[slot].connected);
+            if (targets.Length > 0 && Button("Seguir · " + (observer.Target >= 0 ? match.players[observer.Target].name : "Elegir")))
+                observer.Target = targets[(Array.IndexOf(targets, observer.Target) + 1) % targets.Length];
         }
 
         void ViewSpectatorMatch()
@@ -147,7 +186,7 @@ namespace StrikeZone
                 adminStatus = status;
                 room = "Exhibición BLACK SECTOR";
                 ApplyPreset(0);
-                game.SelectNetwork(online,true);
+                game.SelectNetwork(online,SpectatorHostMode.Exhibition);
                 game.Navigate(GamePage.Create);
             });
         }

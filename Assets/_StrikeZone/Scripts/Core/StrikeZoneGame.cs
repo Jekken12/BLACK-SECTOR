@@ -5,7 +5,8 @@ using UnityEngine.SceneManagement;
 
 namespace StrikeZone
 {
-    public enum GamePage { Splash, Login, Register, Guest, Admin, Menu, Network, Create, Search, Join, Lobby, Profile, Settings, Controls, Credits, Arena, Results, Loadout }
+    public enum GamePage { Splash, Login, Register, Guest, Admin, Menu, Network, Create, Search, Join, Lobby, Profile, Settings, Controls, Credits, Arena, Results, Loadout, SpectatorRoom }
+    public enum SpectatorHostMode { None, Independent, Exhibition }
 
     [RequireComponent(typeof(StrikeZoneInterface))]
     public sealed class StrikeZoneGame : MonoBehaviour
@@ -25,7 +26,10 @@ namespace StrikeZone
         public IMatchTransport Lan { get; private set; }
         public bool OnlineSelected { get; private set; }
         public string Region { get; set; } = "sa";
-        public bool CreatingExhibition { get; private set; }
+        public SpectatorHostMode HostMode { get; private set; }
+        public bool CanHostIndependentSpectator => !Access.Central && Access.Guest;
+        public bool CanManageSpectatorRoom => HostMode != SpectatorHostMode.None && Spectating && CanUseHostMode(HostMode);
+        public GamePage SpectatorPanel => HostMode == SpectatorHostMode.Independent ? GamePage.SpectatorRoom : GamePage.Admin;
         public bool Spectating => Lan.Host && authoritative?.rules.exhibition == true;
         public bool CanStart => Lan.Host && Lan.Connected && Frame?.phase == MatchPhase.Lobby && Frame.AllReady;
         public bool Loading => sceneLoad != null && !sceneLoad.isDone;
@@ -64,12 +68,12 @@ namespace StrikeZone
 
         public void ToggleProjection()
         {
-            if (!Spectating || !Access.IsAdmin) return;
-            if (!HasSecondDisplay) { Message = "Solo se detecta una pantalla. Usa Ver partida."; return; }
+            if (!CanManageSpectatorRoom) return;
+            if (!Projecting && !HasSecondDisplay) { Message = "Solo se detecta una pantalla. Usa Ver partida."; return; }
             Projecting = !Projecting;
             if (Projecting) Display.displays[1].Activate();
             if (arena?.playerCamera != null) ConfigureDisplays();
-            if (Projecting) Navigate(GamePage.Admin);
+            if (Projecting) Navigate(SpectatorPanel);
             else if (arenaLoaded) Navigate(GamePage.Arena);
         }
         public string Message { get; set; }
@@ -139,7 +143,7 @@ namespace StrikeZone
             if (Page == GamePage.Splash && (Time.unscaledTime >= splashEnd || Keyboard.current?.anyKey.wasPressedThisFrame == true)) Navigate(GamePage.Login);
             clock = Time.unscaledTime;
             var keyboard = Keyboard.current;
-            Scoreboard = (Page == GamePage.Arena || Spectating && Page == GamePage.Admin) && !Paused && Options.Controls.Held(keyboard, DuelControl.Scoreboard);
+            Scoreboard = (Page == GamePage.Arena || Spectating && Page == SpectatorPanel) && !Paused && Options.Controls.Held(keyboard, DuelControl.Scoreboard);
             TrackSpawn();
             ReadInput(keyboard);
             bool wasClient = Lan.Active && !Lan.Host;
@@ -207,7 +211,7 @@ namespace StrikeZone
                 if (arenaLoaded && frame.reason is EndReason.KillLimit or EndReason.SuddenDeath)
                     finalEliminationUntil = clock + 1.15f;
             }
-            if (!HoldingFinalElimination && Page != GamePage.Results && (!Spectating || Page != GamePage.Admin || !Projecting))
+            if (!HoldingFinalElimination && Page != GamePage.Results && (!Spectating || Page != SpectatorPanel || !Projecting))
             {
                 Paused = false;
                 Navigate(GamePage.Results);
@@ -370,27 +374,40 @@ namespace StrikeZone
             return frame;
         }
 
-        public void SelectNetwork(bool online,bool exhibition = false)
+        public void SelectNetwork(bool online, SpectatorHostMode mode = SpectatorHostMode.None)
         {
+            if (Lan.Active || !CanUseHostMode(mode)) return;
             Lan.Dispose();
-            CreatingExhibition = exhibition && Access.IsAdmin;
+            HostMode = mode;
             OnlineSelected = online;
             Lan = online ? new FusionSession(detailedMap,Region,distribution) : new LanSession(detailedMap,distribution);
             Navigate(GamePage.Network);
         }
 
+        bool CanUseHostMode(SpectatorHostMode mode) => mode switch
+        {
+            SpectatorHostMode.None => true,
+            SpectatorHostMode.Independent => CanHostIndependentSpectator,
+            SpectatorHostMode.Exhibition => Access.IsAdmin,
+            _ => false
+        };
+
         public void ChangeRegion()
         {
+            if (!OnlineSelected || Lan.Active) return;
             Region = Region switch { "" => "sa", "sa" => "us", "us" => "eu", "eu" => "asia", _ => "" };
-            SelectNetwork(true);
+            Lan.Dispose();
+            Lan = new FusionSession(detailedMap,Region,distribution);
+            Message = null;
         }
 
         public bool Host(MatchRules rules, int port)
         {
-            rules.exhibition = CreatingExhibition;
+            if (Lan.Active || !CanUseHostMode(HostMode))
+            { Message = "El perfil actual no puede abrir esta sala."; return false; }
+            rules.exhibition = HostMode != SpectatorHostMode.None;
             if (!Application.CanStreamedLevelBeLoaded(MapCatalog.For(rules.mapId).Scene))
             { Message = "La escena seleccionada no está incluida."; return false; }
-            if (rules.exhibition && !Access.IsAdmin) { Message = "La sesión administrativa expiró."; return false; }
             if (!rules.Valid) { Message = "Revisa el nombre, la duración, el límite y la reaparición."; return false; }
             if (!Lan.StartHost(port,rules,Profiles.Current.displayName)) { Message = Lan.Error; return false; }
             HostPort = port;
@@ -442,12 +459,12 @@ namespace StrikeZone
         public void StartMatch()
         {
             if (!CanStart) return;
-            if (Spectating) AdminAction(() => { if (CanStart) PrepareMatch(false); });
+            if (Spectating) SpectatorAction(() => { if (CanStart) PrepareMatch(false); });
             else PrepareMatch(false);
         }
 
-        public void AdminFinish() => AdminAction(() => { if (Frame?.InCombat == true) FinishRound(EndReason.Administrative); });
-        public void AdminNextRound() => AdminAction(() =>
+        public void AdminFinish() => SpectatorAction(() => { if (Frame?.InCombat == true) FinishRound(EndReason.Administrative); });
+        public void AdminNextRound() => SpectatorAction(() =>
         {
             var phase = Frame?.phase;
             if (phase == MatchPhase.Loading || phase == MatchPhase.Rematch || phase == MatchPhase.Countdown)
@@ -458,7 +475,7 @@ namespace StrikeZone
             if (Frame?.InCombat == true) FinishRound(EndReason.Administrative);
             RequestLobby();
         });
-        public void AdminPreset(int preset) => AdminAction(() =>
+        public void AdminPreset(int preset) => SpectatorAction(() =>
         {
             if (Frame?.phase != MatchPhase.Lobby || preset < 0 || preset > 2) return;
             var rules = Frame.rules;
@@ -467,14 +484,22 @@ namespace StrikeZone
             rules.respawn = 3;
             rules.suddenDeath = preset != 0;
         });
-        public void AdminKick(int slot) => AdminAction(() => Lan.Kick(slot));
-        void AdminAction(Action action)
+        public void AdminKick(int slot) => SpectatorAction(() => Lan.Kick(slot));
+        void SpectatorAction(Action action)
         {
-            if (!Spectating) return;
+            if (!CanManageSpectatorRoom) return;
+            if (HostMode == SpectatorHostMode.Independent)
+            {
+                action();
+                return;
+            }
+            var session = Lan;
+            var currentRules = authoritative.rules;
             Access.AdminStatus((status,error) =>
             {
                 if (error != null || status == null) { Message = error ?? "El servidor no confirmó la sesión."; return; }
-                if (Spectating) action();
+                if (CanManageSpectatorRoom && ReferenceEquals(session, Lan) && ReferenceEquals(currentRules, authoritative?.rules))
+                    action();
             });
         }
         void FinishRound(EndReason reason)
@@ -508,7 +533,7 @@ namespace StrikeZone
             resultsDeadline = 0;
             ReleaseArena();
             Load(Training ? TrainingScene : MapCatalog.For(authoritative.rules.mapId).Scene);
-            Navigate(Projecting && Spectating ? GamePage.Admin : GamePage.Arena, "Cargando arena…");
+            Navigate(Projecting && Spectating ? SpectatorPanel : GamePage.Arena, "Cargando arena…");
         }
 
         void BackToLobby()
@@ -668,7 +693,7 @@ namespace StrikeZone
             Lan.Close();
             Training = false;
             Projecting = false;
-            CreatingExhibition = false;
+            HostMode = SpectatorHostMode.None;
             authoritative = disconnectedResult = lastRemoteFrame = null;
             input = new CombatInput { loadoutRequest = Options.loadout + 1 };
             localSlot = 0;

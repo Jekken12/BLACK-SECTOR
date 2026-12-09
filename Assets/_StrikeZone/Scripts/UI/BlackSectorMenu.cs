@@ -92,6 +92,8 @@ namespace StrikeZone
                     OpenMain(i);
             if (game.Access.IsAdmin && Floating(new Rect(72,603,420,40),"CENTRO DE ADMINISTRACIÓN",10))
                 OpenAdministration();
+            else if (game.CanHostIndependentSpectator && Floating(new Rect(72,603,420,40),"CREAR PARTIDA COMO ESPECTADOR",10))
+                game.Navigate(GamePage.SpectatorRoom);
             if (!string.IsNullOrEmpty(game.Message)) GUI.Label(new Rect(72,685,620,35),game.Message,note);
         }
 
@@ -109,7 +111,10 @@ namespace StrikeZone
                 case 7: game.OpenSecondary(GamePage.Credits); break;
                 case 8: confirmLogout = true; keyboardSelection = 0; break;
                 case 9: confirmExit = true; keyboardSelection = 0; break;
-                case 10: if (game.Access.IsAdmin) OpenAdministration(); break;
+                case 10:
+                    if (game.Access.IsAdmin) OpenAdministration();
+                    else if (game.CanHostIndependentSpectator) game.Navigate(GamePage.SpectatorRoom);
+                    break;
             }
         }
 
@@ -118,7 +123,8 @@ namespace StrikeZone
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
             if (game.Page != GamePage.Menu && game.Page != GamePage.Network) return;
-            int count = game.Page == GamePage.Menu ? (confirmExit || confirmLogout ? 2 : game.Access.IsAdmin ? 11 : 10) : (game.OnlineSelected ? 5 : 4);
+            int count = game.Page == GamePage.Menu ? (confirmExit || confirmLogout ? 2 :
+                game.Access.IsAdmin || game.CanHostIndependentSpectator ? 11 : 10) : (game.OnlineSelected ? 5 : 4);
             int step = keyboard.downArrowKey.wasPressedThisFrame ? 1 : keyboard.upArrowKey.wasPressedThisFrame ? -1 : 0;
             if (step != 0)
             {

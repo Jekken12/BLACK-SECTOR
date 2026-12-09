@@ -13,11 +13,16 @@ namespace StrikeZone
             game.Navigate(GamePage.Join);
         }
 
-        void BackFromCreate() => game.Navigate(game.CreatingExhibition ? GamePage.Admin : GamePage.Network);
+        void BackFromCreate() => game.Navigate(game.HostMode != SpectatorHostMode.None ? game.SpectatorPanel : GamePage.Network);
 
         void DrawCreate()
         {
-            Header(game.CreatingExhibition ? "Crear sala de exhibición" : "Crear partida",game.Profiles.Current.displayName);
+            Header(game.HostMode switch
+            {
+                SpectatorHostMode.Exhibition => "Crear sala de exhibición",
+                SpectatorHostMode.Independent => "Crear sala como espectador",
+                _ => "Crear partida"
+            },game.Profiles.Current.displayName);
             Detail(MapCatalog.For(0).Name.ToUpperInvariant());
             room = Field("Nombre de la sala", room, 24);
             if (!game.OnlineSelected) port = Field("Puerto UDP", port, 5);
@@ -36,6 +41,9 @@ namespace StrikeZone
             if (Button("Capacidad de sala · " + capacity)) capacity = capacity == 8 ? 2 : capacity + 1;
             sudden = GUILayout.Toggle(sudden, "Muerte súbita en empate", toggle);
             if (game.OnlineSelected) privateRoom = GUILayout.Toggle(privateRoom,"Sala privada · código requerido",toggle);
+            if (game.OnlineSelected && game.HostMode == SpectatorHostMode.Independent &&
+                Button("Región · " + (string.IsNullOrEmpty(game.Region) ? "AUTOMÁTICA" : game.Region.ToUpperInvariant())))
+                game.ChangeRegion();
             if (Button("Abrir sala", true))
             {
                 if (!int.TryParse(port, out int number) || !int.TryParse(minutes, out int duration) ||
@@ -127,7 +135,11 @@ namespace StrikeZone
             Row(() =>
             {
                 if (Button(game.OnlineSelected ? "Copiar código" : "Copiar IP")) GUIUtility.systemCopyBuffer = endpoint?.Split('·')[0].Trim() ?? "";
-                if (game.Spectating && Button("Administración")) OpenAdministration();
+                if (game.CanManageSpectatorRoom && Button(game.HostMode == SpectatorHostMode.Exhibition ? "Administración" : "Controles de espectador"))
+                {
+                    if (game.HostMode == SpectatorHostMode.Exhibition) OpenAdministration();
+                    else game.Navigate(game.SpectatorPanel);
+                }
                 if (confirmLeave)
                 {
                     if (Button("Confirmar abandono")) game.Leave(false);
