@@ -1,11 +1,13 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace StrikeZone.Tests
 {
@@ -18,6 +20,42 @@ namespace StrikeZone.Tests
 
         [TearDown]
         public void TearDown() { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+
+        [Test]
+        public void AllControlBindingsPersistRejectConflictsAndReset()
+        {
+            var actions = (DuelControl[])Enum.GetValues(typeof(DuelControl));
+            Assert.That(ControlBindings.Count, Is.EqualTo(actions.Length));
+            var keys = actions.Select(action => "sz.binding." + action)
+                .Concat(new[] { "sz.binding.Pistol", "sz.binding.Rifle", "sz.binding.Shotgun" }).ToArray();
+            var saved = keys.Where(PlayerPrefs.HasKey).ToDictionary(key => key, key => PlayerPrefs.GetInt(key));
+            try
+            {
+                var bindings = new ControlBindings();
+                bindings.Reset();
+                Assert.That(actions.Select(action => bindings[action]).Distinct().Count(), Is.EqualTo(actions.Length));
+                Assert.That(bindings[DuelControl.Interact], Is.EqualTo(Key.E));
+                Assert.That(bindings[DuelControl.Pause], Is.EqualTo(Key.Escape));
+                Assert.That(bindings.Set(DuelControl.Interact, Key.W), Is.Not.Null);
+                Assert.That(bindings.Set(DuelControl.Interact, Key.Escape), Is.Not.Null);
+                Assert.That(bindings.Set(DuelControl.Interact, Key.F), Is.Null);
+                Assert.That(bindings.Set(DuelControl.Pause, Key.F10), Is.Null);
+                var reopened = new ControlBindings();
+                Assert.That(reopened[DuelControl.Interact], Is.EqualTo(Key.F));
+                Assert.That(reopened[DuelControl.Pause], Is.EqualTo(Key.F10));
+                reopened.Reset();
+                reopened = new ControlBindings();
+                Assert.That(reopened[DuelControl.Interact], Is.EqualTo(Key.E));
+                Assert.That(reopened[DuelControl.Pause], Is.EqualTo(Key.Escape));
+            }
+            finally
+            {
+                foreach (string key in keys)
+                    if (saved.TryGetValue(key, out int value)) PlayerPrefs.SetInt(key, value);
+                    else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+        }
 
         [Test]
         public void ProfilesValidatePersistAndRecover()

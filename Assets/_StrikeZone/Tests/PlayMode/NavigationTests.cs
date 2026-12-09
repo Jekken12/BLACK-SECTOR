@@ -57,6 +57,12 @@ namespace StrikeZone.Tests
                 Escape();
                 Assert.That(game.Paused, Is.True);
                 Assert.That(game.Lan.Active, Is.True);
+                game.OpenSecondary(GamePage.Controls);
+                yield return null;
+                Assert.That(game.Page, Is.EqualTo(GamePage.Controls));
+                Escape();
+                Assert.That(game.Page, Is.EqualTo(GamePage.Arena));
+                Assert.That(game.Paused, Is.True);
                 Escape();
                 Assert.That(game.Paused, Is.False);
             }

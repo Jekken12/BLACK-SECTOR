@@ -222,10 +222,12 @@ namespace StrikeZone
             Header("Controles", "Elige una asignación y pulsa la tecla que quieres usar.");
             Detail("Ratón · Cámara   /   Clic izquierdo · Disparar   /   Clic derecho · Apuntar   /   Rueda · Alternar principal y pistola");
             GUILayout.Space(9);
-            for (int index = 0; index < ControlBindings.Count; index += 2)
+            for (int first = 0; first < ControlBindings.Count; first += 2)
             {
-                int first = index;
-                Row(() => { DrawBinding(first); DrawBinding(first + 1); });
+                GUILayout.BeginHorizontal();
+                int end = Mathf.Min(first + 2, ControlBindings.Count);
+                for (int index = first; index < end; index++) DrawBinding(index);
+                GUILayout.EndHorizontal();
             }
             GUILayout.Space(8);
             Row(() =>
@@ -237,11 +239,13 @@ namespace StrikeZone
 
         void DrawBinding(int index)
         {
+            GUILayout.BeginHorizontal(GUILayout.Width(278));
             GUILayout.Label(ControlNames[index], note, GUILayout.Width(109));
             var key = game.Options.Controls[(DuelControl)index];
             string name = Keyboard.current != null ? Keyboard.current[key].displayName : key.ToString();
             if (Button(bindingIndex == index ? "Pulsa una tecla…" : name, bindingIndex == index))
                 bindingIndex = bindingIndex == index ? -1 : index;
+            GUILayout.EndHorizontal();
         }
 
         void UpdateBindingCapture()

@@ -1,7 +1,7 @@
 {
   "name": "StrikeZone.EditModeTests",
   "rootNamespace": "StrikeZone.Tests",
-  "references": ["StrikeZone.Runtime"],
+  "references": ["StrikeZone.Runtime", "Unity.InputSystem"],
   "overrideReferences": true,
   "precompiledReferences": ["nunit.framework.dll", "Fusion.Runtime.dll", "Fusion.Common.dll", "Fusion.Sockets.dll"],
   "includePlatforms": ["Editor"],
