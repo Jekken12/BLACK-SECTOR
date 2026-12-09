@@ -22,7 +22,10 @@ namespace StrikeZone.Editor
         {
             var cached = AssetDatabase.LoadAssetAtPath<OperatorVisual>(Asset);
             if (cached != null && cached.factory != null && cached.arms != null && cached.opponent != null && cached.target != null)
+            {
+                if (cached.healthSupplyMesh == null) SetSupplyArt(cached);
                 return;
+            }
             if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/_StrikeZone/Editor", "InternalArt");
             var data = cached != null ? cached : ScriptableObject.CreateInstance<OperatorVisual>();
             if (cached == null) AssetDatabase.CreateAsset(data, Asset);
@@ -42,9 +45,22 @@ namespace StrikeZone.Editor
             data.characterImpact = FindClip("bullet_impact_body_flesh_02");
             data.menuClick = FindClip("ui_button_simple_click_05");
             data.pickup = FindClip("pickup");
+            SetSupplyArt(data);
             EditorUtility.SetDirty(data);
             AssetDatabase.SaveAssets();
             Debug.Log("Strike Zone: arte de Simple FPS preparado para desarrollo interno en Play Mode.");
+        }
+
+        static void SetSupplyArt(OperatorVisual visual)
+        {
+            const string medkitPath = "Assets/3rdParty/Cybernetic Walrus/Factory Interior/Prefabs/Medkit_01_Prefab_01.prefab";
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(medkitPath);
+            var model = source?.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(mesh => mesh.name == "Medkit_01_LOD0");
+            if (model == null || !model.TryGetComponent<MeshRenderer>(out var renderer)) return;
+            visual.healthSupplyMesh = model.sharedMesh;
+            visual.healthSupplyMaterials = renderer.sharedMaterials;
+            EditorUtility.SetDirty(visual);
+            AssetDatabase.SaveAssetIfDirty(visual);
         }
 
         static void CaptureFactory(OperatorVisual data)

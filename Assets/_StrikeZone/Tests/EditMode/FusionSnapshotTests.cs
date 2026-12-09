@@ -33,6 +33,8 @@ namespace StrikeZone.Tests
             for (int i = 0; i < DuelFrame.ImpactCapacity; i++)
                 frame.AddImpact(1 + i % 8, 1 + i % 8, i % WeaponSpec.Count, Vector3.one * i * .17f, Vector3.up);
             for (int i = 0; i < frame.feed.Length; i++) frame.AddKill(1, 2 + i, i % WeaponSpec.Count);
+            frame.pickups = 29;
+            frame.players[4].fighter.pickupEvent = 1;
             Assert.That(frame.Valid, Is.True);
             var newest = Encode(frame, 15, version);
             var older = Encode(frame, 12, version);
@@ -43,6 +45,8 @@ namespace StrikeZone.Tests
             Assert.That(client.Received.Fighter(4).headshotEvent, Is.EqualTo(2));
             Assert.That(client.Received.impactSequence, Is.EqualTo(DuelFrame.ImpactCapacity));
             Assert.That(client.Received.feedCount, Is.EqualTo(frame.feedCount));
+            Assert.That(SupplyPoints.Available(client.Received.pickups, 1), Is.False);
+            Assert.That(client.Received.Fighter(4).pickupEvent, Is.EqualTo(1));
             var accepted = client.Received;
             for (int i = 0; i < 64; i++) client.OnReliableDataReceived(null, PlayerRef.None, olderKey, older);
             var watch = Stopwatch.StartNew();
@@ -52,6 +56,7 @@ namespace StrikeZone.Tests
             Debug.Log(FormattableString.Invariant($"BS snapshot fixture: {older.Length} bytes compressed; 1024 stale callbacks in {watch.Elapsed.TotalMilliseconds:F3} ms"));
 
             frame.players[4].fighter.headshotEvent++;
+            frame.pickups = 31;
             byte[] next = Encode(frame, 16, version);
             var wrongVersion = ReliableKey.FromInts(0x4253, 16, 4, version - 1);
             var wrongSlot = ReliableKey.FromInts(0x4253, 16, 3, version);
@@ -62,6 +67,8 @@ namespace StrikeZone.Tests
             Assert.That(client.Received, Is.SameAs(accepted));
             client.OnReliableDataReceived(null, PlayerRef.None, ReliableKey.FromInts(0x4253, 16, 4, version), next);
             Assert.That(client.Received.Fighter(4).headshotEvent, Is.EqualTo(3));
+            Assert.That(SupplyPoints.Available(client.Received.pickups, 1), Is.True);
+            Assert.That(client.Received.Fighter(4).pickupEvent, Is.EqualTo(1));
         }
 
         static byte[] Encode(DuelFrame frame, int sequence, int version)

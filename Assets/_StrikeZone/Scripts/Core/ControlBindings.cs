@@ -37,6 +37,12 @@ namespace StrikeZone
 
         public Key this[DuelControl control] => keys[(int)control];
 
+        public string DisplayName(DuelControl control)
+        {
+            var key = this[control];
+            return Keyboard.current?[key].displayName ?? key.ToString();
+        }
+
         public bool Held(Keyboard keyboard, DuelControl control) => keyboard != null && keyboard[this[control]].isPressed;
         public bool Pressed(Keyboard keyboard, DuelControl control) => keyboard != null && keyboard[this[control]].wasPressedThisFrame;
 

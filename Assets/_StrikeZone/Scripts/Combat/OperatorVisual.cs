@@ -6,6 +6,8 @@ namespace StrikeZone
     public sealed class OperatorVisual : ScriptableObject
     {
         public GameObject factory, arms, opponent, target;
+        public Mesh healthSupplyMesh;
+        public Material[] healthSupplyMaterials;
         public Vector3[] candidates;
         public Vector3 inspectionPoint;
         public Material skybox;

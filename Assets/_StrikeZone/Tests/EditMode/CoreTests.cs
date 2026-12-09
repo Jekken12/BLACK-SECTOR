@@ -405,10 +405,18 @@ namespace StrikeZone.Tests
             Assert.That(otherProfile.Error, Does.Contain("incompatible"));
             Assert.That(client.StartClient("localhost", port, "Lince dos"), Is.True);
             frame.players[0].fighter.hitEvent = frame.players[0].fighter.headshotEvent = 1;
+            frame.players[0].fighter.pickupEvent = 1;
+            frame.pickups = 29;
             Pump(40);
             Assert.That(host.Guest, Is.EqualTo("Lince dos"));
             Assert.That(client.Connected, Is.True);
             Assert.That(client.Received.first.headshotEvent, Is.EqualTo(1));
+            Assert.That(client.Received.first.pickupEvent, Is.EqualTo(1));
+            Assert.That(SupplyPoints.Available(client.Received.pickups,1), Is.False);
+            frame.pickups = 31;
+            Pump(8);
+            Assert.That(SupplyPoints.Available(client.Received.pickups,1), Is.True);
+            Assert.That(client.Received.first.pickupEvent, Is.EqualTo(1));
             Assert.That(host.RemoteInput.ready, Is.True);
             Assert.That(third.StartClient("127.0.0.1", port, "Lince tres"), Is.True);
             Pump(40);

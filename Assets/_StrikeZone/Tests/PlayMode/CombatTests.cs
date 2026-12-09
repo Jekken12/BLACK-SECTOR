@@ -143,6 +143,64 @@ namespace StrikeZone.Tests
         }
 
         [UnityTest]
+        public IEnumerator SupplyRequiresReachAndCannotBeCollectedTwiceBeforeRespawn()
+        {
+            var combat = Setup(false, out var state);
+            var arena = root.GetComponent<ArenaLayout>();
+            var firstMotor = root.transform.Find("Motor 1");
+            var secondMotor = root.transform.Find("Motor 2");
+            firstMotor.position = new Vector3(-1,.06f,0);
+            secondMotor.position = new Vector3(1,.06f,0);
+            arena.pickupPositions = Enumerable.Repeat(new Vector3(14,.4f,14),5).ToArray();
+            arena.pickupPositions[1] = new Vector3(0,.4f,0);
+            var wall = ArenaLayout.Shape(root.transform,"Obstáculo",PrimitiveType.Cube,new(-.5f,.5f,0),new(.12f,1,.36f),material);
+            Physics.SyncTransforms();
+            combat.Tick(.02f, default, default);
+            combat.Tick(.02f, default, default);
+            Assert.That(combat.NearbySupply(0), Is.EqualTo(-1));
+            Assert.That(combat.NearbySupply(1), Is.EqualTo(1));
+            Assert.That(SupplyPoints.NearbyForClient(arena,state,0,weapons), Is.EqualTo(-1));
+            Assert.That(SupplyPoints.NearbyForClient(arena,state,1,weapons), Is.EqualTo(1));
+
+            wall.SetActive(false);
+            Physics.SyncTransforms();
+            var interact = new CombatInput { interact = 1 };
+            combat.Tick(.02f, interact, interact);
+            Assert.That(state.first.pickupEvent, Is.EqualTo(1));
+            Assert.That(state.second.pickupEvent, Is.Zero);
+            Assert.That(state.first.reserve, Is.EqualTo(weapons[WeaponSpec.Rifle].initialReserve + weapons[WeaponSpec.Rifle].capacity * 2));
+            Assert.That(SupplyPoints.Available(state.pickups,1), Is.False);
+            for (int i = 0; i < 119; i++) combat.Tick(.1f, interact, interact);
+            Assert.That(SupplyPoints.Available(state.pickups,1), Is.False);
+            combat.Tick(.12f, interact, interact);
+            Assert.That(SupplyPoints.Available(state.pickups,1), Is.True);
+            Assert.That(state.first.pickupEvent, Is.EqualTo(1));
+            Assert.That(state.second.pickupEvent, Is.Zero);
+            combat.Tick(.02f, interact, new CombatInput { interact = 2 });
+            Assert.That(state.second.pickupEvent, Is.EqualTo(1));
+            Assert.That(SupplyPoints.Available(state.pickups,1), Is.False);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator TrainingSupplyUsesConfiguredActionAndPistolReserve()
+        {
+            var combat = Setup(true, out var state);
+            var arena = root.GetComponent<ArenaLayout>();
+            arena.pickupPositions = Enumerable.Repeat(new Vector3(13,.4f,13),5).ToArray();
+            arena.pickupPositions[0] = state.first.position + new Vector3(.65f,.4f,0);
+            combat.Tick(.02f, default, default);
+            Assert.That(combat.NearbySupply(0), Is.EqualTo(0));
+            combat.Tick(.02f, new CombatInput { interact = 1 }, default);
+            Assert.That(state.first.pickupEvent, Is.EqualTo(1));
+            combat.Tick(.3f, new CombatInput { weapon = 1, interact = 1 }, default);
+            Assert.That(state.first.weapon, Is.EqualTo(WeaponSpec.Pistol));
+            Assert.That(state.first.reserve, Is.EqualTo(weapons[WeaponSpec.Pistol].initialReserve + weapons[WeaponSpec.Pistol].capacity * 2));
+            Assert.That(combat.NearbySupply(0), Is.EqualTo(-1));
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator HostValidatesHitsEliminatesAndStopsExactlyAtLimit()
         {
             var combat = Setup(false, out var state);

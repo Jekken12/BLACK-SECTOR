@@ -54,8 +54,9 @@ namespace StrikeZone
             if (icon != null) GUI.DrawTexture(new Rect(1164,623,64,49), icon, ScaleMode.ScaleToFit);
             GUI.Label(new Rect(988,619,177,33), weapon.title.ToUpperInvariant(), weaponLabel ??= new GUIStyle(label) { fontSize = 15 });
             GUI.Label(new Rect(988,651,172,30),$"{local.magazine:00}  /  {local.reserve:00}",note);
-            GUI.Label(new Rect(36,575,440,32), game.Training ? "E · Recoger suministros"
-                : ((game.OnlineSelected ? "ONLINE" : "LAN") + (!game.Lan.Host ? "  ·  " + Mathf.RoundToInt(game.Lan.PingMs) + " ms" : "  ·  Anfitrión")), note);
+            if (!game.Training)
+                GUI.Label(new Rect(36,575,440,32), (game.OnlineSelected ? "ONLINE" : "LAN") +
+                    (!game.Lan.Host ? "  ·  " + Mathf.RoundToInt(game.Lan.PingMs) + " ms" : "  ·  Anfitrión"), note);
             if (!game.Paused && !game.Scoreboard && frame.phase != MatchPhase.Finished)
             {
                 if (frame.phase == MatchPhase.Countdown)
@@ -81,6 +82,18 @@ namespace StrikeZone
                     else if (frame.phase == MatchPhase.SuddenDeath) Notice("Muerte súbita");
                     else if (local.protection > 0) Notice("Protección de reaparición");
                     else if (!game.Training && frame.remaining <= 30) Notice("Tiempo restante · " + Clock(frame.remaining));
+                    int supply = game.NearbySupply;
+                    if (supply >= 0)
+                    {
+                        string key = game.Options.Controls.DisplayName(DuelControl.Interact);
+                        string item = SupplyPoints.Health(supply) ? "botiquín" : "munición · " + game.weapons[SupplyPoints.AmmoWeapon(supply,local.loadout)].title;
+                        bool reserveUnknown = !game.Training && !game.Lan.Host && !SupplyPoints.Health(supply) &&
+                            local.weapon != SupplyPoints.AmmoWeapon(supply,local.loadout);
+                        var prompt = new Rect(431,469,418,42);
+                        HudPanel(prompt, SupplyPoints.ColorFor(supply));
+                        GUI.Label(new Rect(prompt.x + 13,prompt.y,prompt.width - 26,prompt.height),
+                            $"{key} · {(reserveUnknown ? "Intentar recoger" : "Recoger")} {item}",label);
+                    }
                 }
             }
             if (game.Scoreboard)

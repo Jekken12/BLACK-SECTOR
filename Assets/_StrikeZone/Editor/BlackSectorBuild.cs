@@ -114,6 +114,8 @@ namespace StrikeZone.Editor
                 LoadoutCardAssets.ValidatePacked(packed);
                 WeaponAudioDiagnostics.ValidatePacked(packed,
                     AssetDatabase.LoadAssetAtPath<OperatorVisual>(resources + "/BlackSector/OperatorVisual.asset"));
+                if (!distribute && visual.healthSupplyMesh != null && !packed.Contains(AssetDatabase.GetAssetPath(visual.healthSupplyMesh)))
+                    throw new InvalidOperationException("El build interno no incluyó la malla del botiquín.");
                 if (distribute && packed.Any(Restricted))
                     throw new InvalidOperationException("La auditoría final detectó recursos internos. La carpeta generada requiere revisión.");
                 string notice = "Docs/ASSET_LICENSES.md";

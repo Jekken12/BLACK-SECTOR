@@ -488,26 +488,39 @@ namespace StrikeZone
 
         void Collect(Fighter player)
         {
-            for (int i = 0; i < pickupTimers.Length; i++)
+            int index = NearbySupply(player);
+            if (index < 0) return;
+            if (SupplyPoints.Health(index))
+                player.frame.health = Mathf.Min(100, player.frame.health + (index == 3 ? 25 : 55));
+            else
             {
-                if (pickupTimers[i] > 0 || (arena.pickupPositions[i] - player.frame.position).sqrMagnitude > 2.15f) continue;
-                if (Physics.Linecast(player.frame.position + Vector3.up * .55f, arena.pickupPositions[i],
-                    ~(1 << player.motor.gameObject.layer), QueryTriggerInteraction.Ignore)) continue;
-                if (i < 3)
+                int ammo = SupplyPoints.AmmoWeapon(index, player.frame.loadout);
+                player.reserves[ammo] = Mathf.Min(weapons[ammo].maxReserve, player.reserves[ammo] + weapons[ammo].capacity * 2);
+            }
+            player.frame.pickupEvent++;
+            pickupTimers[index] = 12;
+        }
+
+        public int NearbySupply(int slot) => match.InCombat && fighters[slot] is { } player && player.frame.health > 0
+            ? NearbySupply(player) : -1;
+
+        int NearbySupply(Fighter player)
+        {
+            for (int index = 0; index < pickupTimers.Length; index++)
+            {
+                if (pickupTimers[index] > 0 || !SupplyPoints.WithinReach(player.frame.position, arena.pickupPositions[index], player.motor.gameObject.layer))
+                    continue;
+                if (SupplyPoints.Health(index))
                 {
-                    int ammo = i == 0 ? WeaponSpec.Pistol : LoadoutCatalog.For(player.frame.loadout).Primary;
-                    if (player.reserves[ammo] >= weapons[ammo].maxReserve) continue;
-                    player.reserves[ammo] = Mathf.Min(weapons[ammo].maxReserve, player.reserves[ammo] + weapons[ammo].capacity * 2);
+                    if (player.frame.health < 100) return index;
                 }
                 else
                 {
-                    if (player.frame.health >= 100) continue;
-                    player.frame.health = Mathf.Min(100, player.frame.health + (i == 3 ? 25 : 55));
+                    int ammo = SupplyPoints.AmmoWeapon(index, player.frame.loadout);
+                    if (player.reserves[ammo] < weapons[ammo].maxReserve) return index;
                 }
-                player.frame.pickupEvent++;
-                pickupTimers[i] = 12;
-                break;
             }
+            return -1;
         }
 
         void UpdateTargets(float delta)

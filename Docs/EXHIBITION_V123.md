@@ -17,3 +17,9 @@ Edit Mode pasó 37 de 37, incluida la prueba de reasignación, conflicto, guarda
 El prefab interno `Opponent` y Adventure Character traen un conjunto de texturas para la ropa. Cada plaza aplica su color mediante `MaterialPropertyBlock` a los renderers del operador instanciado. La chaqueta usa una base neutra para que los colores se distingan bajo la iluminación industrial y conserva las texturas de superficie. El marcador y el espectador muestran el color junto con el alias y el número de plaza. La plaza 8 reutiliza el color de la plaza 0 porque solo se asigna a un combatiente en salas donde la plaza 0 aloja al espectador.
 
 Edit Mode pasó 38 de 38. La nueva prueba verifica ocho colores distintos con y sin espectador, y el aislamiento entre renderers que comparten material. Play Mode pasó 30 de 31, con el fallo previo de la pistola. Registros `Logs/V123/Phase2Verified-*`.
+
+## Fase 3 · Suministros
+
+El botiquín interno reutiliza la malla y los materiales del modelo de Simple FPS. Las cajas de munición muestran cartuchos y el cliente dibuja ambos recursos según la máscara de disponibilidad existente. El aviso muestra la tecla de interacción configurada y comprueba distancia y obstáculos. Un cliente remoto solo recibe la reserva del arma equipada. Si el suministro corresponde al arma guardada, muestra «Intentar recoger» y el anfitrión valida la reserva exacta. Se conservan los 12 segundos, los valores de recuperación, el sonido y el protocolo.
+
+Edit Mode pasó 38 de 38, con comprobaciones de disponibilidad y evento de recogida por UDP loopback y por recepción de instantáneas de Fusion. Play Mode pasó 32 de 33 e incluyó entrenamiento, obstáculo, dos solicitudes simultáneas y reaparición del suministro. El fallo de la pistola coincide con la línea base. Registros `Logs/V123/Phase3-*`.

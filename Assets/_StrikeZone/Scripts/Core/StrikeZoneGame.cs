@@ -62,6 +62,8 @@ namespace StrikeZone
         public bool HoldingFinalElimination => clock < finalEliminationUntil;
         public ArenaPresentation Presentation => presentation;
         public SpectatorDirector Observer => spectator;
+        public int NearbySupply => arena == null || Frame == null || Spectating ? -1 :
+            simulation?.NearbySupply(Slot) ?? SupplyPoints.NearbyForClient(arena, Frame, Slot, weapons);
         public bool Projecting { get; private set; }
         SpectatorDirector spectator;
         public bool HasSecondDisplay => Display.displays.Length > 1;

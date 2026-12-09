@@ -241,8 +241,7 @@ namespace StrikeZone
         {
             GUILayout.BeginHorizontal(GUILayout.Width(278));
             GUILayout.Label(ControlNames[index], note, GUILayout.Width(109));
-            var key = game.Options.Controls[(DuelControl)index];
-            string name = Keyboard.current != null ? Keyboard.current[key].displayName : key.ToString();
+            string name = game.Options.Controls.DisplayName((DuelControl)index);
             if (Button(bindingIndex == index ? "Pulsa una tecla…" : name, bindingIndex == index))
                 bindingIndex = bindingIndex == index ? -1 : index;
             GUILayout.EndHorizontal();

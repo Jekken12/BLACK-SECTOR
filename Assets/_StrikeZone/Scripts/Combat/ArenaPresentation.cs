@@ -37,6 +37,7 @@ namespace StrikeZone
         readonly List<AudioClip> generated = new();
         readonly ShotEffects effects;
         readonly Material[] weaponMaterials = new Material[WeaponSpec.Count];
+        readonly Material supplySign;
         readonly Light directional;
         float eyeHeight = 1.58f, recoil, stride, nextStep;
         int countdown = -1;
@@ -104,6 +105,37 @@ namespace StrikeZone
             }
 
             effects = new ShotEffects(arena.transform, art?.characterImpact, art?.impact);
+            if (arena.pickupModels is { Length: > 0 })
+            {
+                supplySign = ArenaLayout.MaterialFor(new Color(.91f, .96f, .93f));
+                for (int index = 0; index < arena.pickupModels.Length; index++) DecorateSupply(arena.pickupModels[index], index);
+            }
+        }
+
+        void DecorateSupply(Transform root, int index)
+        {
+            root.localScale = Vector3.one;
+            if (root.TryGetComponent<Renderer>(out var placeholder)) placeholder.enabled = false;
+            if (SupplyPoints.Health(index))
+            {
+                if (art != null && art.healthSupplyMesh != null)
+                {
+                    var model = Child(root, "Botiquín");
+                    var bounds = art.healthSupplyMesh.bounds;
+                    float size = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
+                    model.localScale = Vector3.one * (.55f / size);
+                    model.localPosition = -bounds.center * model.localScale.x;
+                    model.gameObject.AddComponent<MeshFilter>().sharedMesh = art.healthSupplyMesh;
+                    model.gameObject.AddComponent<MeshRenderer>().sharedMaterials = art.healthSupplyMaterials;
+                }
+                else Limb(root, "Botiquín", Vector3.zero, new(.48f,.25f,.35f), arena.teal, Vector3.zero);
+                Limb(root, "Cruz médica", new(0,.27f,0), new(.30f,.04f,.09f), supplySign, Vector3.zero);
+                Limb(root, "Cruz médica", new(0,.27f,0), new(.09f,.04f,.30f), supplySign, Vector3.zero);
+                return;
+            }
+            Limb(root, "Caja de munición", Vector3.zero, new(.55f,.23f,.37f), arena.orange, Vector3.zero);
+            for (int cartridge = -1; cartridge <= 1; cartridge++)
+                Limb(root, "Cartucho", new(cartridge * .12f,.14f,0), new(.07f,.065f,.23f), supplySign, Vector3.zero);
         }
 
         Avatar BuildAvatar(int index)
@@ -308,8 +340,8 @@ namespace StrikeZone
             for (int i = 0; i < arena.pickupModels.Length; i++)
             {
                 var model = arena.pickupModels[i];
-                model.gameObject.SetActive((state.pickups & (1 << i)) != 0);
-                model.localRotation = Quaternion.Euler(14, time * 68 + i * 26, 10);
+                model.gameObject.SetActive(SupplyPoints.Available(state.pickups, i));
+                model.localRotation = Quaternion.Euler(0, time * 42 + i * 26, 0);
                 model.localPosition = arena.pickupPositions[i] + Vector3.up * (Mathf.Sin(time * 2.6f + i) * .085f);
             }
         }
@@ -542,6 +574,7 @@ namespace StrikeZone
             UnityEngine.Object.Destroy(localWeapon.gameObject);
             foreach (var clip in generated) UnityEngine.Object.Destroy(clip);
             foreach (var material in weaponMaterials) UnityEngine.Object.Destroy(material);
+            if (supplySign != null) UnityEngine.Object.Destroy(supplySign);
             effects.Dispose();
         }
     }
